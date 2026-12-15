@@ -1,0 +1,27 @@
+BEATWERK fuer Windows
+=====================
+
+Starten
+-------
+1. Diesen Ordner an einen festen Platz legen, z. B. "Dokumente\Beatwerk" (nicht im ZIP lassen).
+2. Beatwerk.exe doppelklicken.
+   Falls Windows "Der Computer wurde durch Windows geschuetzt" zeigt:
+   auf "Weitere Informationen" und dann "Trotzdem ausfuehren" klicken.
+3. Beim ersten Start legst du dein Passwort fest. Schreib es dir auf!
+   Es wird nur auf diesem PC gespeichert (verschluesselt als Hash), nirgends im Internet.
+4. Danach liegen eine Verknuepfung auf dem Desktop und im Startmenue.
+
+Mikrofon
+--------
+Windows-Einstellungen > Datenschutz und Sicherheit > Mikrofon:
+"Desktop-Apps den Zugriff auf das Mikrofon erlauben" muss AN sein.
+
+Updates
+-------
+Beatwerk holt sich neue Versionen beim Start automatisch (und alle 30 Minuten).
+Deine Songs und Samples bleiben dabei erhalten.
+
+Passwort vergessen?
+-------------------
+Beatwerk schliessen, im Explorer %APPDATA%\Beatwerk oeffnen und die Datei lock.json loeschen.
+Beim naechsten Start legst du ein neues Passwort fest. Songs bleiben erhalten.
