@@ -1,13 +1,13 @@
 {
- "version": 1797369333,
- "built": "2026-12-15T21:15:33.929Z",
+ "version": 1797370091,
+ "built": "2026-12-15T21:28:11.421Z",
  "files": {
   "demucs/LICENSE": "75486ea0af9309140ca6e2c401d7e67bea8f4892344e5707f6394dc5e83dfc44",
   "demucs/constants.js": "be28bc4ae2d3cf7b962e158f6668221d357ad38a6d4fdc8e41d48a3c6a82c634",
   "demucs/fft.js": "d9fa28b25c7f4a0c6ee10b42d4229d8dbe9d9fefe46c780263c8b9a700e96b80",
   "demucs/processor.js": "44be3bcb08b0b7452c1315322dc05dbed047881f7c48d151e53266cf9d711ed3",
   "dsp-worker.js": "c57d1aa669227c3209a143efe97c7b4c7f0ba108485f8607e76ff8469839a4d9",
-  "index.html": "815ed7523705128d83c3fe8faa1cc67003a2f639a50624cf11966e7a25266e9e",
+  "index.html": "1c7d94b4d29bdabdaba68f744875f8b4601a8d219ebcdfa2a7860b720b1a0863",
   "ort/LICENSE.txt": "e98c7e9a0c0b73dfc4cb033669118fe42ea367485409cbe504c07a3092347692",
   "ort/ort-wasm-simd-threaded.jsep.mjs": "1cbcba8f2c769c1eecbab66a1b1e55ef11704515bf4306373e3db3c37cf6dcd8",
   "ort/ort-wasm-simd-threaded.jsep.wasm": "b45970d0632383a057c27ca5b660b216f8e00c17cf8db9f6207b5e4abc839368",
