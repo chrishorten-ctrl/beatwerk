@@ -719,6 +719,11 @@ async function restoreAll(f){flushSave();const prog=busy('Sicherung übernehmen'
   await loadSamplesFor(project);renderBrowser();
   modal('Sicherung übernommen ✓',el('p','',`${nS} Song${nS===1?'':'s'}, ${nP} neue${nP===1?'s':''} Projekt${nP===1?'':'e'} und ${nX} Sample${nX===1?'':'s'} übernommen. Schon vorhandene, neuere Songs wurden nicht überschrieben.`),[{l:'Projekte ansehen',primary:1,f:()=>setTimeout(libDialog,0)},{l:'OK'}])}
  catch(e){closeModal();toast('Übernehmen fehlgeschlagen: '+(e&&e.message||e))}}
+async function updateDialog(){const A=window.beatwerkApp;if(!A){modal('Updates',el('p','','Diese Version läuft in Claude und ist immer automatisch aktuell.'),[{l:'OK',primary:1}]);return}
+ const b=el('p','','Suche nach Updates …');modal('Updates',b,[{l:'OK',primary:1}]);
+ try{const me=(await A.info()).version,r=await fetch('https://raw.githubusercontent.com/chrishorten-ctrl/beatwerk/main/web/manifest.json?t='+Date.now(),{cache:'no-store'}),rm=await r.json(),d=v=>new Date(v*1000).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'});
+  b.innerHTML=rm.version>me?`Es gibt eine neue Version (${d(rm.version)}). Deine ist vom ${d(me)}.<br><br><b>Beatwerk ganz schließen und wieder öffnen</b> – das Update wird dann automatisch geladen.`:`Du hast die neueste Version ✓ <br><small>(Stand ${d(me)})</small>`}
+ catch(e){b.textContent='Keine Verbindung zum Update-Server. Bitte Internet prüfen.'}}
 /* ========== Audio-Import, Audiospuren & Stem-Trennung ========== */
 const isAudio=f=>/^audio\//.test(f.type)||/\.(wav|mp3|ogg|flac|m4a|aac|webm|aif|aiff)$/i.test(f.name);
 const fmtT=x=>{x=Math.max(0,Math.round(x));return x<60?x+' s':Math.floor(x/60)+':'+String(x%60).padStart(2,'0')+' min'};
@@ -973,7 +978,7 @@ document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>{const r=b.get
   edit:[{l:'Rückgängig',k:'Strg+Z',f:undo},{l:'Wiederholen',k:'Strg+Y',f:redo},'-',{l:'Aktuelles Pattern leeren',f:()=>$('#rackClear').click()},{l:'Playlist leeren',f:()=>{pushUndo();project.clips=[];drawAll();save()}}],
   add:[{h:'Drums'},...DRUMS.map(k=>({l:PRESETS[k].n,f:()=>addChannel(k)})),{h:'Synths'},...SYNTHS.map(k=>({l:PRESETS[k].n,f:()=>addChannel(k)})),'-',{l:'Sampler mit Audiodatei …',f:()=>$('#fileSample').click()}],
   view:[{l:'Playlist',k:'F5',f:()=>showWin('w-pl',true)},{l:'Channel Rack',k:'F6',f:()=>showWin('w-rack',true)},{l:'Piano Roll',k:'F7',f:()=>showWin('w-pr',true)},{l:'Browser',k:'F8',f:toggleBrowser},{l:'Mixer',k:'F9',f:()=>showWin('w-mix',true)},{l:'Kanal-Einstellungen',f:()=>{showWin('w-ch',true);renderChSet()}},'-',{l:'Fenster neu anordnen',f:()=>{defaultLayout();saveUI();drawAll()}}],
-  help:[{l:'Hilfe & Tastenkürzel',f:helpDialog}]};menu(x,y,M[b.dataset.menu])});
+  help:[{l:'Hilfe & Tastenkürzel',f:helpDialog},{l:'Nach Updates suchen …',f:updateDialog}]};menu(x,y,M[b.dataset.menu])});
 $('#fileSample').onchange=e=>{handleAudioFiles([...e.target.files]);e.target.value=''};
 $('#fileProj').onchange=e=>{if(e.target.files[0])openProjectFile(e.target.files[0]);e.target.value=''};
 
