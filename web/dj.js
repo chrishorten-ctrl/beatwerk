@@ -3,7 +3,7 @@
 (() => {
   const BW = window.BW, q = (s, r = document) => r.querySelector(s), qa = (s, r = document) => [...r.querySelectorAll(s)];
   const STK = 'beatwerk.dj.v1';
-  let ST = { tracks: {}, quant: true, xcurve: 'weich', zoom: 8, hideStems: false };
+  let ST = { tracks: {}, quant: true, xcurve: 'weich', zoom: 8 };
   try { Object.assign(ST, JSON.parse(localStorage.getItem(STK)) || {}) } catch (e) { }
   let stT = 0; const saveST = () => { clearTimeout(stT); stT = setTimeout(() => { try { localStorage.setItem(STK, JSON.stringify(ST)) } catch (e) { } }, 300) };
   const COL = ['#3fb6ff', '#ff9d3f'], LET = ['A', 'B'];
@@ -78,6 +78,9 @@
 #dj td .ld{padding:1px 7px;font-size:12px;font-weight:700}#dj td .ld.a{color:#3fb6ff}#dj td .ld.b{color:#ff9d3f}
 #dj .match{display:inline-block;width:8px;height:8px;border-radius:50%;background:#5fdc6a;margin-left:4px}
 #dj tr.playing td{color:#ffd23f}
+#dj .tg,#dj .tg0{display:inline-block;width:18px;color:#9aa6ac;cursor:pointer}#dj .tg:hover{color:#fff}
+#dj tr.par td.nm,#dj tr.fold td.nm{font-weight:600}#dj tr.fold{cursor:pointer}#dj tr.kid td{background:#12171a}#dj tr.kid td.nm{padding-left:30px;color:#c5cfd3}
+#dj .ind{color:#4a555b;margin-right:6px}#dj .cnt{color:#7c888e;font-weight:400;margin-left:6px}
 #dj .empty{padding:20px;color:#8d999f;text-align:center}
 `;
 
@@ -124,7 +127,7 @@
    <div class="xf"><b style="color:#3fb6ff">A</b><input type="range" class="xfd" min="0" max="1" step="0.001" value="0.5" title="Crossfader – Doppelklick: Mitte"><b style="color:#ff9d3f">B</b></div>
    <div class="row"><button class="xcv" title="Crossfader-Kurve">Kurve: weich</button><button class="automix" title="Blendet in 8 Takten zum anderen Deck über">Überblenden ⇄</button></div>
   </div>${deckHTML(1)}</div>
- <div class="lib"><div class="libbar"><b>Bibliothek</b><input type="search" class="srch" placeholder="Suchen …"><button class="addf">+ Musik laden</button><button class="fromStudio" title="Den aktuellen Song aus dem Studio als Titel übernehmen">Studio-Song übernehmen</button><button class="anaAll">BPM & Tonart für alle</button><label class="lbl"><input type="checkbox" class="hst"> Stems ausblenden</label><span class="sp"></span><span class="lbl">Tipp: Doppelklick lädt auf ein freies Deck · Ziehen auf ein Deck</span></div><div class="tbl"></div></div>`;
+ <div class="lib"><div class="libbar"><b>Bibliothek</b><input type="search" class="srch" placeholder="Suchen …"><button class="addf">+ Musik laden</button><button class="fromStudio" title="Den aktuellen Song aus dem Studio als Titel übernehmen">Studio-Song übernehmen</button><button class="anaAll">BPM & Tonart für alle</button><button class="foldAll" title="Alle Songs auf- oder zuklappen">▸ Alle auf/zu</button><span class="sp"></span><span class="lbl">Tipp: Doppelklick lädt auf ein freies Deck · Ziehen auf ein Deck</span></div><div class="tbl"></div></div>`;
     document.body.append(root);
     return root;
   }
@@ -319,30 +322,48 @@
   }
 
   /* ---------------- Bibliothek ---------------- */
-  let SORT = { k: 't', dir: -1 };
-  function libRows() {
-    const S = BW.SIDX, out = [], f = (q('.srch', root).value || '').toLowerCase();
-    for (const id in S) {
-      const s = S[id]; if (s.virtual) continue; if (ST.hideStems && s.parent) continue;
-      const par = s.parent && S[s.parent] ? S[s.parent].name : '', name = par ? par + ' › ' + s.name : s.name;
-      if (f && !name.toLowerCase().includes(f)) continue;
-      out.push({ id, name, par, short: s.name, m: ST.tracks[id] || null, t: s.t || 0 });
+  let SORT = { k: 't', dir: -1 }; const OPEN = new Set(ST.open || []);
+  // Bibliothek als Baum: Songs oben, ihre Stems (Gesang, Bass, Beat …) zum Aufklappen darunter
+  function libTree() {
+    const S = BW.SIDX, f = (q('.srch', root).value || '').toLowerCase(), kids = {}, tops = [];
+    for (const id in S) { const s = S[id]; if (s.parent && S[s.parent]) (kids[s.parent] = kids[s.parent] || []).push(id); else if (!s.virtual) tops.push(id) }
+    for (const id in S) if (S[id].virtual && kids[id]) tops.push(id);
+    const item = id => ({ id, name: S[id].name, m: ST.tracks[id] || null, t: S[id].t || 0, virt: !!S[id].virtual });
+    const out = [];
+    for (const id of tops) {
+      const it = item(id), ch = (kids[id] || []).map(item).map(c => { const pn = it.name; if (c.name.startsWith(pn) && c.name.length > pn.length) c.name = c.name.slice(pn.length).replace(/^[\s–\-:›(]+/, '').replace(/\)$/, '') || c.name; return c }).sort((x, y) => x.name.localeCompare(y.name, 'de'));
+      const selfHit = !f || it.name.toLowerCase().includes(f), kidHits = f ? ch.filter(c => c.name.toLowerCase().includes(f)) : ch;
+      if (!selfHit && !kidHits.length) continue;
+      it.kids = selfHit ? ch : kidHits; it.forceOpen = !!f && !selfHit; out.push(it);
     }
-    const k = SORT.k, dir = SORT.dir;
-    out.sort((a, b) => { const va = k === 'n' ? a.name.toLowerCase() : k === 'b' ? (a.m && a.m.bpm || 0) : k === 'k' ? cam(a.m) : k === 'd' ? (a.m && a.m.dur || 0) : a.t, vb = k === 'n' ? b.name.toLowerCase() : k === 'b' ? (b.m && b.m.bpm || 0) : k === 'k' ? cam(b.m) : k === 'd' ? (b.m && b.m.dur || 0) : b.t; return (va > vb ? 1 : va < vb ? -1 : 0) * dir });
+    const k = SORT.k, dir = SORT.dir, val = r => k === 'n' ? r.name.toLowerCase() : k === 'b' ? (r.m && r.m.bpm || 0) : k === 'k' ? cam(r.m) : k === 'd' ? (r.m && r.m.dur || 0) : r.t;
+    out.sort((a, b) => { const va = val(a), vb = val(b); return (va > vb ? 1 : va < vb ? -1 : 0) * dir });
     return out;
   }
+  function libRows() { const out = []; for (const r of libTree()) { if (!r.virt) out.push(r); out.push(...r.kids) } return out }
   function compatible(m) {
     if (!m || m.key == null) return false; const c = cam(m), n = parseInt(c), l = c.slice(-1);
     return D.some(d => { if (!d.tr || !d.m || d.m.key == null) return false; const c2 = cam(d.m), n2 = parseInt(c2), l2 = c2.slice(-1); return (n === n2) || (l === l2 && ((n - n2 + 12) % 12 === 1 || (n2 - n + 12) % 12 === 1)) });
   }
   function renderLib() {
-    if (!root) return; const T = q('.tbl', root), rows = libRows();
-    if (!rows.length) { T.innerHTML = `<div class="empty">Noch keine Musik da. Klick auf <b>+ Musik laden</b> (MP3, WAV …) oder zieh Dateien hierher.<br>Alles, was du im Studio geladen oder getrennt hast, erscheint hier automatisch.</div>`; return }
+    if (!root) return; const T = q('.tbl', root), tree = libTree();
+    if (!tree.length) { T.innerHTML = `<div class="empty">${q('.srch', root).value ? 'Nichts gefunden.' : 'Noch keine Musik da. Klick auf <b>+ Musik laden</b> (MP3, WAV …) oder zieh Dateien hierher.<br>Alles, was du im Studio geladen oder getrennt hast, erscheint hier automatisch.'}</div>`; return }
     const ar = k => SORT.k === k ? (SORT.dir > 0 ? ' ▲' : ' ▼') : '';
     const loaded = new Set(D.filter(d => d.tr).map(d => d.tr.id));
-    T.innerHTML = `<table><thead><tr><th style="width:70px">Laden</th><th data-k="n">Titel${ar('n')}</th><th data-k="b">BPM${ar('b')}</th><th data-k="k" title="Tonart (Camelot-Rad) – grüner Punkt: passt harmonisch zu einem Deck">Tonart${ar('k')}</th><th data-k="d">Länge${ar('d')}</th><th data-k="t">Neu${ar('t')}</th></tr></thead><tbody>${rows.map(r => `<tr draggable="true" data-id="${r.id}" class="${loaded.has(r.id) ? 'playing' : ''}"><td><button class="ld a" data-d="0">A</button> <button class="ld b" data-d="1">B</button></td><td class="nm">${r.par ? `<small>${esc(r.par)} › </small>` + esc(r.short) : esc(r.name)}</td><td>${r.m && r.m.bpm ? r.m.bpm.toFixed(1) : '—'}</td><td>${r.m && r.m.key != null ? cam(r.m) + ' <small style="color:#7c888e">' + keyName(r.m) + '</small>' + (compatible(r.m) && !loaded.has(r.id) ? '<span class="match" title="passt harmonisch"></span>' : '') : '—'}</td><td>${r.m && r.m.dur ? fmt(r.m.dur) : '—'}</td><td style="color:#7c888e">${r.t ? new Date(r.t).toLocaleDateString('de-DE') : ''}</td></tr>`).join('')}</tbody></table>`;
+    const cells = r => `<td>${r.m && r.m.bpm ? r.m.bpm.toFixed(1) : '—'}</td><td>${r.m && r.m.key != null ? cam(r.m) + ' <small style="color:#7c888e">' + keyName(r.m) + '</small>' + (compatible(r.m) && !loaded.has(r.id) ? '<span class="match" title="passt harmonisch"></span>' : '') : '—'}</td><td>${r.m && r.m.dur ? fmt(r.m.dur) : '—'}</td>`;
+    const ldb = `<button class="ld a" data-d="0">A</button> <button class="ld b" data-d="1">B</button>`;
+    let h = '';
+    for (const r of tree) {
+      const has = r.kids.length > 0, open = has && (OPEN.has(r.id) || r.forceOpen);
+      const tg = has ? `<span class="tg" data-t="${r.id}">${open ? '▾' : '▸'}</span>` : '<span class="tg0"></span>';
+      const cnt = has ? ` <small class="cnt">${r.kids.length} Spur${r.kids.length === 1 ? '' : 'en'}</small>` : '';
+      if (r.virt) h += `<tr class="fold" data-t="${r.id}"><td></td><td class="nm">${tg}📁 ${esc(r.name)}${cnt}</td><td></td><td></td><td></td><td></td></tr>`;
+      else h += `<tr draggable="true" data-id="${r.id}" class="${loaded.has(r.id) ? 'playing' : ''}${has ? ' par' : ''}"><td>${ldb}</td><td class="nm">${tg}${has ? '🎵 ' : ''}${esc(r.name)}${cnt}</td>${cells(r)}<td style="color:#7c888e">${r.t ? new Date(r.t).toLocaleDateString('de-DE') : ''}</td></tr>`;
+      if (open) for (const c of r.kids) h += `<tr draggable="true" data-id="${c.id}" class="kid${loaded.has(c.id) ? ' playing' : ''}"><td>${ldb}</td><td class="nm"><span class="ind">└</span>${esc(c.name)}</td>${cells(c)}<td></td></tr>`;
+    }
+    T.innerHTML = `<table><thead><tr><th style="width:70px">Laden</th><th data-k="n">Titel${ar('n')}</th><th data-k="b">BPM${ar('b')}</th><th data-k="k" title="Tonart (Camelot-Rad) – grüner Punkt: passt harmonisch zu einem Deck">Tonart${ar('k')}</th><th data-k="d">Länge${ar('d')}</th><th data-k="t">Neu${ar('t')}</th></tr></thead><tbody>${h}</tbody></table>`;
   }
+  function toggleOpen(id) { OPEN.has(id) ? OPEN.delete(id) : OPEN.add(id); ST.open = [...OPEN]; saveST(); renderLib() }
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   async function addFiles(files) {
     let last = null; for (const f of files) { if (!/^audio\//.test(f.type) && !/\.(wav|mp3|ogg|flac|m4a|aac|webm|aif|aiff)$/i.test(f.name)) continue; try { last = await BW.loadAudioFile(f) } catch (e) { toast('Konnte ' + f.name + ' nicht lesen') } }
@@ -368,7 +389,7 @@
   }
   function uiTop() {
     q('.rec', root).classList.toggle('on', REC.on); q('.qnt', root).classList.toggle('on', ST.quant);
-    q('.xcv', root).textContent = 'Kurve: ' + ST.xcurve; q('.automix', root).classList.toggle('on', !!autoT); q('.hst', root).checked = ST.hideStems;
+    q('.xcv', root).textContent = 'Kurve: ' + ST.xcurve; q('.automix', root).classList.toggle('on', !!autoT);
   }
   function fit(cv, scale = dpr()) { const w = Math.round(cv.clientWidth * scale), h = Math.round(cv.clientHeight * scale); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; return true } return false }
   function drawZoom(i) {
@@ -508,13 +529,13 @@
     });
     // Bibliothek
     const T = q('.tbl', root);
-    T.onclick = e => { const th = e.target.closest('th[data-k]'); if (th) { const k = th.dataset.k; SORT = SORT.k === k ? { k, dir: -SORT.dir } : { k, dir: k === 'n' || k === 'k' ? 1 : -1 }; renderLib(); return } const b = e.target.closest('.ld'); if (b) loadTrack(+b.dataset.d, b.closest('tr').dataset.id) };
+    T.onclick = e => { const th = e.target.closest('th[data-k]'); if (th) { const k = th.dataset.k; SORT = SORT.k === k ? { k, dir: -SORT.dir } : { k, dir: k === 'n' || k === 'k' ? 1 : -1 }; renderLib(); return } const b = e.target.closest('.ld'); if (b) { loadTrack(+b.dataset.d, b.closest('tr').dataset.id); return } const tg = e.target.closest('[data-t]'); if (tg) toggleOpen(tg.dataset.t) };
     T.ondblclick = e => { const tr = e.target.closest('tr[data-id]'); if (!tr || e.target.closest('button')) return; const i = !D[0].playing ? 0 : !D[1].playing ? 1 : -1; if (i < 0) toast('Beide Decks spielen – stoppe zuerst eins'); else loadTrack(i, tr.dataset.id) };
     T.ondragstart = e => { const tr = e.target.closest('tr[data-id]'); if (tr) { e.dataTransfer.setData('text/bw-track', tr.dataset.id); e.dataTransfer.effectAllowed = 'copy' } };
     const lib = q('.lib', root); lib.ondragover = e => { e.preventDefault(); e.stopPropagation() }; lib.ondrop = e => { e.preventDefault(); e.stopPropagation(); if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files) };
     root.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation() }); root.addEventListener('drop', e => { e.preventDefault(); e.stopPropagation() });
     q('.srch', root).oninput = renderLib;
-    q('.hst', root).onchange = e => { ST.hideStems = e.target.checked; saveST(); renderLib() };
+    q('.foldAll', root).onclick = () => { const t = libTree().filter(r => r.kids.length); if (t.some(r => !OPEN.has(r.id))) t.forEach(r => OPEN.add(r.id)); else OPEN.clear(); ST.open = [...OPEN]; saveST(); renderLib() };
     q('.anaAll', root).onclick = analyzeAll;
     q('.addf', root).onclick = () => { const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = 'audio/*,.mp3,.wav,.ogg,.flac,.m4a'; inp.onchange = () => addFiles(inp.files); inp.click() };
     q('.fromStudio', root).onclick = async () => { if (!BW.hasSong()) { toast('Im Studio ist der Song noch leer (Playlist hat keine Clips)'); return } toast('Rendere den Studio-Song …'); try { const buf = await BW.renderSong(); BW.newSample(buf, BW.songName() + ' (Studio)'); renderLib(); toast('Studio-Song liegt jetzt in der Bibliothek') } catch (e) { toast('Ging nicht: ' + (e && e.message || e)) } };
