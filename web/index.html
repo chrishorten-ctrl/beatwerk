@@ -218,6 +218,13 @@ select,input{font:inherit;font-size:14px;color:var(--ink);background:var(--lcd);
 .prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:8px 16px;border-radius:6px;z-index:10001;opacity:0;transition:opacity .2s;pointer-events:none;border:1px solid #333}
 #toast.show{opacity:1}
+#startMenu[hidden]{display:none}
+#startMenu{position:fixed;inset:0;z-index:9500;background:radial-gradient(circle at 50% 30%,#2a3236,#111416);display:grid;place-items:center}
+#startMenu .sm-box{text-align:center;padding:20px}#startMenu .sm-logo{display:flex;align-items:center;justify-content:center;gap:10px;font-size:40px;font-weight:700}#startMenu .sm-logo svg{width:46px;height:46px}
+#startMenu p{color:var(--dim);font-size:18px;margin:6px 0 26px}#startMenu .sm-tiles{display:flex;gap:22px;justify-content:center;flex-wrap:wrap}
+#startMenu .sm-t{width:270px;padding:28px 22px;border-radius:14px;border:1px solid #000;background:linear-gradient(#323a3f,#262d31);color:var(--ink);font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:0 10px 30px #0008;transition:transform .12s,box-shadow .12s}
+#startMenu .sm-t:hover{transform:translateY(-3px);box-shadow:0 14px 34px #000a;outline:2px solid var(--acc)}#startMenu .sm-t.dj:hover{outline-color:#3fb6ff}
+#startMenu .sm-i{font-size:52px}#startMenu .sm-t b{font-size:26px}#startMenu .sm-t small{color:var(--dim);font-size:14px;line-height:1.35}#startMenu .sm-hint{display:block;color:#6f7b81;margin-top:26px}
 #drop{position:fixed;inset:0;z-index:9000;background:#ff9d3f18;border:3px dashed var(--acc);display:none;place-items:center;font-size:24px;color:#fff;pointer-events:none}
 #drop.show{display:grid}
 @media(max-width:760px){
@@ -242,6 +249,7 @@ select,input{font:inherit;font-size:14px;color:var(--ink);background:var(--lcd);
   <button class="mb" data-menu="view">Fenster</button>
   <button class="mb" data-menu="help">Hilfe</button>
   <button class="mb" id="bLib" data-h="<b>Projekte &amp; Songs</b> – hier wechselst du zwischen deinen Projekten und den Songs darin (Strg+O)"></button>
+  <button class="mb" id="bDJ" data-h="<b>DJ-Modus</b> – zwei Decks, Mixer und Effekte zum Auflegen">🎧 DJ</button>
   <div id="hint">Fahre mit der Maus über ein Element, um hier eine Erklärung zu sehen.</div>
   <button class="mb" id="bInstall" hidden data-h="<b>Als App installieren</b> – Beatwerk bekommt ein eigenes Fenster und Symbol auf deinem Computer">⬇ Als App installieren</button>
   <claude-share></claude-share>
@@ -301,6 +309,9 @@ select,input{font:inherit;font-size:14px;color:var(--ink);background:var(--lcd);
   </div>
  </div>
 </div>
+<div id="startMenu" hidden><div class="sm-box"><div class="sm-logo"><svg viewBox="0 0 24 24"><rect x="2" y="10" width="3" height="10" rx="1" fill="#ff9d3f"/><rect x="7" y="5" width="3" height="15" rx="1" fill="#ffc07a"/><rect x="12" y="8" width="3" height="12" rx="1" fill="#ff9d3f"/><rect x="17" y="3" width="3" height="17" rx="1" fill="#93dd5e"/></svg>Beatwerk</div><p>Was möchtest du machen?</p>
+ <div class="sm-tiles"><button class="sm-t" data-go="studio"><span class="sm-i">🎹</span><b>Studio</b><small>Beats bauen, Songs aufnehmen, mixen und exportieren</small></button><button class="sm-t dj" data-go="dj"><span class="sm-i">🎧</span><b>DJ</b><small>Zwei Decks, Sync, Loops, Effekte – Songs live ineinander mixen</small></button></div>
+ <small class="sm-hint">Du kannst jederzeit wechseln: im Studio oben auf „🎧 DJ“, im DJ-Modus auf „🎹 Zum Studio“.</small></div></div>
 <div id="modal" hidden></div>
 <div id="toast"></div>
 <div id="drop">Audiodatei ablegen – auf eine Playlist-Spur oder irgendwo sonst (dann: Sampler, Spur oder Stems)</div>
@@ -1558,7 +1569,7 @@ function liveOn(ch,n,vel){ensureAudio();const t=ac.currentTime+.005;const rel=(c
  let recN=null;if(rec&&S.playing){const pat=curPat();if(project.mode==='pat'){pushUndo('rec');const st=Math.round(S.vis/snap)*snap%pat.len;recN={s:st,n,l:snap,v:vel||.8};if(!pat.notes[ch.id]){pat.notes[ch.id]=[];}pat.notes[ch.id].push(recN)}}
  const t0=t;return()=>{if(rel)rel(ac.currentTime);held.delete(n);if(recN){recN.l=Math.max(snap,Math.round((ac.currentTime-t0)/stepDur()/snap)*snap);renderRackSoft();save()}if(vis('w-pr'))prDraw()}}
 addEventListener('keydown',e=>{
- if(!$('#modal').hidden){if(e.key==='Escape'&&!stemBusy)closeModal();return}if(isTyping())return;
+ if(!$('#modal').hidden){if(e.key==='Escape'&&!stemBusy)closeModal();return}if(isTyping()||(window.BWDJ&&BWDJ.on)||!$('#startMenu').hidden)return;
  const k=e.key,ctrl=e.ctrlKey||e.metaKey;
  if(ctrl){const kk=k.toLowerCase();if(kk==='z'&&!e.shiftKey){e.preventDefault();undo()}else if(kk==='y'||(kk==='z'&&e.shiftKey)){e.preventDefault();redo()}else if(kk==='s'){e.preventDefault();saveProjectFile()}else if(kk==='o'){e.preventDefault();libDialog()}else if(kk==='r'){e.preventDefault();exportDialog()}
   else if(kk==='a'&&focusWin==='w-pr'){e.preventDefault();PR.sel=new Set(prNotes(false));prDraw()}else if(kk==='a'&&focusWin==='w-pl'){e.preventDefault();plSelAll()}return}
@@ -1576,13 +1587,13 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{if(e.key===' '&&!isTyping())e.preventDefault();if(down[e.code]){down[e.code]();delete down[e.code]}});
 addEventListener('blur',()=>{for(const c in down){down[c]();delete down[c]}});
 // R (Aufnahme) liegt auf der Klaviertastatur – daher Umschalt+R
-addEventListener('keydown',e=>{if(e.shiftKey&&e.code==='KeyR'&&!isTyping()&&$('#modal').hidden&&!e.ctrlKey){rec=!rec;renderToolbar();toast(rec?'Aufnahme scharf':'Aufnahme aus')}},true);
+addEventListener('keydown',e=>{if(window.BWDJ&&BWDJ.on)return;if(e.shiftKey&&e.code==='KeyR'&&!isTyping()&&$('#modal').hidden&&!e.ctrlKey){rec=!rec;renderToolbar();toast(rec?'Aufnahme scharf':'Aufnahme aus')}},true);
 (async()=>{try{if(!navigator.requestMIDIAccess||(document.featurePolicy&&!document.featurePolicy.allowsFeature('midi')))return;const m=await navigator.requestMIDIAccess();const midiDown={};const hook=()=>m.inputs.forEach(inp=>inp.onmidimessage=ev=>{const[st,n,v]=ev.data,cmd=st&0xf0;const ch=selChannel();if(!ch)return;
  if(cmd===0x90&&v>0){if(midiDown[n])midiDown[n]();midiDown[n]=liveOn(ch,n,v/127)}else if(cmd===0x80||(cmd===0x90&&v===0)){if(midiDown[n]){midiDown[n]();delete midiDown[n]}}});hook();m.onstatechange=hook}catch(e){}})();
 
 /* Datei-Drop */
 let dragN=0;
-addEventListener('dragenter',e=>{if(e.dataTransfer.types.includes('Files')){dragN++;$('#drop').classList.add('show')}});
+addEventListener('dragenter',e=>{if(window.BWDJ&&BWDJ.on)return;if(e.dataTransfer.types.includes('Files')){dragN++;$('#drop').classList.add('show')}});
 addEventListener('dragleave',e=>{if(e.dataTransfer.types.includes('Files')&&--dragN<=0){dragN=0;$('#drop').classList.remove('show')}});
 addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()});
 addEventListener('drop',e=>{if(!e.dataTransfer.files.length)return;e.preventDefault();dragN=0;$('#drop').classList.remove('show');const fs=[...e.dataTransfer.files];const pj=fs.find(f=>/\.json$/i.test(f.name));if(pj)return openProjectFile(pj);const r=plCan.getBoundingClientRect();if(vis('w-pl')&&e.clientX>r.left+HEADW&&e.clientX<r.right&&e.clientY>r.top+PRUL&&e.clientY<r.bottom&&document.elementFromPoint(e.clientX,e.clientY)===plCan){const p=plPt(e);handleAudioFiles(fs,{bar:Math.max(0,Math.floor(p.bar)),tr:clamp(p.tr,0,project.tracks.length-1)})}else handleAudioFiles(fs)});
@@ -1615,6 +1626,14 @@ let ui=null;try{ui=JSON.parse(localStorage.getItem('beatwerk.ui.v2'))}catch(e){}
 requestAnimationFrame(()=>{defaultLayout();if(ui&&ui.w&&innerWidth>760){for(const id in ui.w){const w=$('#'+id),o=ui.w[id];if(!w)continue;if(o.l)Object.assign(w.style,{left:o.l,top:o.t,width:o.w,height:o.h});w.hidden=!!o.hid;keepInside(w)}if(ui.browser===false)$('#main').classList.add('nobrowser')}
  geInit();focusW($('#w-rack'));afterLoad();prCenter();requestAnimationFrame(frame)});
 if(!saved)setTimeout(()=>toast('Demo-Beat geladen – drück die Leertaste zum Abspielen'),600);
+/* ========== Startmenü & DJ-Modus ========== */
+function startMenu(){$('#startMenu').hidden=false}
+async function openDJ(){$('#startMenu').hidden=true;ensureAudio();try{if(!window.BWDJ)await loadScript('dj.js');await BWDJ.open()}catch(e){console.error(e);toast('DJ-Modus konnte nicht geladen werden')}}
+window.BW={ensureAudio,get SIDX(){return SIDX},SAMPLES,ensureSample,loadAudioFile,dsp,saveFile,toast,modal,closeModal,encodeWav,encodeMp3,zipOne,get dl(){return dl},newSample,
+ stopStudio:()=>{if(S.playing)stop(true)},renderSong:()=>renderOffline('song'),songName:()=>{const m=songMeta(LIB.song);return m?m.s.name:'Song'},hasSong:()=>project.clips.length>0,startMenu};
+$('#bDJ').onclick=openDJ;
+$('#startMenu').onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;if(b.dataset.go==='dj')openDJ();else{$('#startMenu').hidden=true;ensureAudio()}};
+startMenu();
 }
 </script>
 </body>
