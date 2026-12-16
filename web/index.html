@@ -316,7 +316,7 @@ select,input{font:inherit;font-size:14px;color:var(--ink);background:var(--lcd);
 <div id="toast"></div>
 <div id="drop">Audiodatei ablegen – auf eine Playlist-Spur oder irgendwo sonst (dann: Sampler, Spur oder Stems)</div>
 <input type="file" id="fileSample" accept="audio/*" multiple hidden>
-<input type="file" id="fileProj" accept=".json,application/json" hidden>
+<input type="file" id="fileProj" accept=".json,application/json,audio/*,.mp3,.wav,.m4a,.ogg,.flac" hidden>
 
 <script>
 {
@@ -694,9 +694,9 @@ async function loadSamplesFor(P){for(const ch of P.channels){if((ch.type!=='samp
 const toB64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
 const fromB64=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer};
 async function saveProjectFile(){const o=JSON.parse(JSON.stringify(project));o.samples={};for(const ch of project.channels)if(ch.sample&&SAMPLES[ch.sample])o.samples[ch.sample]={name:SAMPLES[ch.sample].name,b64:toB64(new Uint8Array(SAMPLES[ch.sample].bytes))};const m=songMeta(LIB.song);await saveFile((m?(m.p.name+' - '+m.s.name).replace(/[\\/:*?"<>|]/g,'_'):'Beatwerk Projekt')+'.json',JSON.stringify(o))}
-async function openProjectFile(f){try{const o=JSON.parse(await f.text());if(!o.channels||!o.patterns)throw 0;const sm=o.samples||{};delete o.samples;
+async function openProjectFile(f){if(isAudio(f)){handleAudioFiles([f]);return}try{const o=JSON.parse(await f.text());if(!o.channels||!o.patterns)throw 0;const sm=o.samples||{};delete o.samples;
  for(const id in sm){try{const bytes=fromB64(sm[id].b64);await decodeSample(id,sm[id].name,bytes);idbPut(id,{name:sm[id].name,bytes})}catch(e){}}
- const to=IMPORT_TO||songMeta(LIB.song).p.id;IMPORT_TO=null;await newSong(to,normalize(o),f.name.replace(/\.json$/i,'').slice(0,50));toast('Song importiert: '+f.name)}catch(e){toast('Das ist keine gültige Beatwerk-Projektdatei')}}
+ const to=IMPORT_TO||songMeta(LIB.song).p.id;IMPORT_TO=null;await newSong(to,normalize(o),f.name.replace(/\.json$/i,'').slice(0,50));toast('Song importiert: '+f.name)}catch(e){toast('Das ist keine Beatwerk-Songdatei (.json) – Musik (MP3, WAV …) lädst du über „Audiodatei laden“')}}
 function normalize(P){const b=blankProject();for(const k in b)if(P[k]==null)P[k]=b[k];while(P.mixer.length<=NMIX)P.mixer.push(mixDef(P.mixer.length));while(P.tracks.length<NTR)P.tracks.push({name:'Spur '+(P.tracks.length+1),mute:false});P.fx=Object.assign(b.fx,P.fx);P.mixer.forEach(m=>{if(!m.fx)m.fx=[];if(m.out==null)m.out=0});if(P.cur>=P.patterns.length)P.cur=0;return P}
 
 /* ========== Ganze Bibliothek sichern / übernehmen (z. B. von Claude in die Desktop-App) ========== */
@@ -714,7 +714,7 @@ async function backupAll(){flushSave();const prog=busy('Sicherung','Alle Projekt
   files.unshift({name:'beatwerk-sicherung.json',data:new TextEncoder().encode(JSON.stringify(meta))});const zip=zipMany(files);prog(1);closeModal();
   await saveFile('Beatwerk Sicherung '+new Date().toISOString().slice(0,10)+'.zip',zip)}
  catch(e){closeModal();toast('Sicherung fehlgeschlagen: '+(e&&e.message||e))}}
-function pickBackup(){const i=el('input');i.type='file';i.accept='.zip,application/zip';i.onchange=()=>{if(i.files[0])restoreAll(i.files[0])};i.click()}
+function pickBackup(){const i=el('input');i.type='file';i.accept='.zip,application/zip';i.onchange=()=>{const f=i.files[0];if(!f)return;if(isAudio(f))handleAudioFiles([...i.files]);else restoreAll(f)};i.click()}
 async function restoreAll(f){flushSave();const prog=busy('Sicherung übernehmen','Projekte, Songs und Samples werden übernommen …');
  try{const z=await unzipAny(new Uint8Array(await f.arrayBuffer())),mj=z['beatwerk-sicherung.json'];if(!mj)throw new Error('Das ist keine Beatwerk-Sicherung');
   const M=JSON.parse(new TextDecoder().decode(mj));let nS=0,nP=0,nX=0,cur=null;const ids=Object.keys(M.samples||{});
