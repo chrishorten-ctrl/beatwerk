@@ -16,7 +16,7 @@ class BwDeck extends AudioWorkletProcessor {
     switch (m.t) {
       case 'load': this.S = m.S || [{ L: m.L, R: m.R || m.L }]; this.n = this.S[0].L.length; this.g = this.S.map(() => 1); this.gt = this.S.map(() => 1); this.pos = 0; this.playing = false; this.loop = null; this.cur = 0; this.fx = null; break;
       case 'sg': if (m.k < this.gt.length) this.gt[m.k] = m.v; break;
-      case 'play': this.playing = m.v; if (m.v) this.fx = null; break;
+      case 'play': if (m.v && m.at) { this.startAt = m.at; this.fx = null; break } this.startAt = 0; this.playing = m.v; if (m.v) this.fx = null; break;
       case 'rate': this.rate = m.v; break;
       case 'seek': this.pos = Math.max(0, Math.min(this.n - 1, m.v)); break;
       case 'loop': this.loop = m.v; if (m.v && m.jump && (this.pos >= m.v.e || this.pos < m.v.s)) this.pos = m.v.s; break;
@@ -31,6 +31,7 @@ class BwDeck extends AudioWorkletProcessor {
     if (!this.S) return true;
     const S = this.S, K = S.length, g = this.g, gt = this.gt, n = this.n, sr = sampleRate;
     for (let i = 0; i < N; i++) {
+      if (this.startAt && currentTime + i / sr >= this.startAt) { this.startAt = 0; this.playing = true; this.cur = this.rate; this.port.postMessage({ t: 'started' }) }
       let target;
       if (this.scr != null) target = this.scr;
       else if (this.fx === 'brake') { this.fxV -= 1 / (this.fxT * sr); if (this.fxV <= 0) { this.fx = null; this.playing = false; this.port.postMessage({ t: 'stopped' }); target = 0 } else target = this.rate * this.fxV }

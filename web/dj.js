@@ -78,6 +78,8 @@
 #dj td .ld{padding:1px 7px;font-size:12px;font-weight:700}#dj td .ld.a{color:#3fb6ff}#dj td .ld.b{color:#ff9d3f}
 #dj .match{display:inline-block;width:8px;height:8px;border-radius:50%;background:#5fdc6a;margin-left:4px}
 #dj tr.playing td{color:#ffd23f}
+#dj .bt{display:flex;align-items:center;gap:3px}#dj .bt i{width:9px;height:9px;border-radius:2px;background:#2b3236}#dj .bt i.on{background:var(--dc)}#dj .bt i.one.on{background:#fff}#dj .bt b{font-family:var(--m);font-size:13px;font-weight:400;margin-left:5px;color:#c5cfd3;min-width:60px}
+#dj .play.pend{animation:djbl .5s infinite}
 #dj .stems{flex:none;display:flex;gap:6px;align-items:stretch;background:#12171a;border-radius:6px;padding:5px}
 #dj .stems .st{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
 #dj .stems .stb{flex:none;min-height:26px;padding:4px 2px!important;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:3px solid var(--sc)!important}
@@ -97,7 +99,7 @@
   <div class="dh"><div class="dl">${LET[i]}</div><div class="dt"><b class="ttl">Leer – zieh einen Titel aus der Liste hierher</b><span class="kn"></span><span class="ana"></span></div>
    <div class="bpm" title="Klick: BPM korrigieren (×2, ÷2, eintippen)">—<small>BPM</small></div></div>
   <canvas class="ov" title="Klick springt an diese Stelle"></canvas>
-  <div class="times"><span class="el">0:00.0</span><span class="tp"></span><span class="rm">-0:00</span></div>
+  <div class="times"><span class="el">0:00.0</span><span class="tp"></span><span class="bt" title="Takt und Schlag (1–4). Mit ⊞ Raster startet ein Deck immer auf der „1“ des anderen."><i></i><i></i><i></i><i></i><b></b></span><span class="rm">-0:00</span></div>
   <div class="stems" hidden></div>
   <div class="body">
    <div class="pads">
@@ -170,7 +172,7 @@
     const gt = ac.createGain(), gosc = ac.createOscillator(), gsh = ac.createWaveShaper(); gosc.type = 'square'; gsh.curve = new Float32Array([0, 0, 1]); gt.gain.value = 0; gosc.connect(gsh); gsh.connect(gt.gain); gosc.start(); C.gate = gosc; mk('gate').connect(gt); gt.connect(C.wet);
     C.sel = sel; C.wet.gain.value = 0; C.wet.connect(C.out);
     C.out.connect(C.fader); C.fader.connect(C.xf); C.xf.connect(E.master); C.fader.connect(C.an);
-    node.port.onmessage = e => { const m = e.data, d = D[i]; if (m.t === 'pos') { d.pos = m.p; d.r = m.r; d.ct = m.ct } else if (m.t === 'end' || m.t === 'stopped') { d.playing = false; uiDeck(i) } };
+    node.port.onmessage = e => { const m = e.data, d = D[i]; if (m.t === 'pos') { d.pos = m.p; d.r = m.r; d.ct = m.ct } else if (m.t === 'started') { d.pend = false; uiDeck(i) } else if (m.t === 'end' || m.t === 'stopped') { d.playing = false; uiDeck(i) } };
     return C;
   }
   async function engine() {
@@ -223,16 +225,22 @@
   const STEMC = { Gesang: '#ff5bc8', Beat: '#ffd23f', Bass: '#5b7bff', Instrumente: '#5fdc6a' };
   function stemsOf(id) {
     const S = BW.SIDX, pn = S[id] ? S[id].name : '', out = [];
-    for (const k in S) if (S[k].parent === id && !S[k].virtual) {
+    for (const k in S) if (S[k].parent === id && !S[k].virtual && !S[k].del) {
       let nm = S[k].name; if (nm.startsWith(pn) && nm.length > pn.length) nm = nm.slice(pn.length).replace(/^[\s–\-:›(]+/, '').replace(/\)$/, '') || nm;
       const lo = nm.toLowerCase(), kind = /gesang|vocal|stimme/.test(lo) ? 'Gesang' : /bass/.test(lo) ? 'Bass' : /beat|drum|schlag/.test(lo) ? 'Beat' : /instr|other|rest/.test(lo) ? 'Instrumente' : null;
-      if (!kind) continue; out.push({ id: k, label: kind, ord: ['Gesang', 'Beat', 'Bass', 'Instrumente'].indexOf(kind) });
+      if (!kind) continue; out.push({ id: k, label: kind, ord: ['Gesang', 'Beat', 'Bass', 'Instrumente'].indexOf(kind) * 1000 + nm.length });
     }
     const seen = new Set(); return out.sort((a, b) => a.ord - b.ord).filter(x => !seen.has(x.label) && seen.add(x.label));
   }
+  async function toRate(b, rate) {
+    if (b.sampleRate === rate) return b;
+    const oc = new OfflineAudioContext(2, Math.ceil(b.duration * rate), rate), s = oc.createBufferSource(); s.buffer = b; s.connect(oc.destination); s.start(); return oc.startRendering();
+  }
   function stemGain(i, k) { const d = D[i], st = d.stems[k]; send(i, { t: 'sg', k, v: st.mute ? 0 : st.vol }) }
   function renderStems(i) {
-    const d = D[i], box = q('.stems', deckEl(i)); box.hidden = !(d.stems && d.stems.length); if (box.hidden) { box.innerHTML = ''; return }
+    const d = D[i], box = q('.stems', deckEl(i));
+    if (!(d.stems && d.stems.length)) { const can = d.tr && !d.stemLoading && BW.SIDX[d.tr.id] && !BW.SIDX[d.tr.id].parent; box.hidden = !can; box.innerHTML = can ? `<span class="lbl" style="flex:1;align-self:center;padding-left:4px">Keine Stems für diesen Song – trenne ihn, dann kannst du Gesang, Beat, Bass und Instrumente hier einzeln regeln.</span><button class="mkst">✂ In Stems trennen …</button>` : ''; return }
+    box.hidden = false;
     box.innerHTML = d.stems.map((st, k) => `<div class="st" style="--sc:${STEMC[st.label]}"><button class="stb${st.mute ? ' off' : ''}" data-k="${k}" title="Klick: ${st.label} an/aus">${st.label}</button><input type="range" class="stv" data-k="${k}" min="0" max="1.25" step="0.01" value="${st.vol}" title="${st.label}: Lautstärke (Doppelklick = normal)"></div>`).join('') +
       `<div class="pre"><button data-p="aca" title="Nur Gesang">Acapella</button><button data-p="ins" title="Alles außer Gesang">Instrumental</button><button data-p="all" title="Alle Stems an, normal laut">Alle</button></div>`;
   }
@@ -245,14 +253,14 @@
     const sm = await BW.ensureSample(id); if (!sm) { toast('Titel nicht gefunden'); return }
     const buf = sm.buffer; d.tr = { id, name: sm.name, buf, wave: waveOf(id, buf) }; d.m = ST.tracks[id] || null; d.loop = null; d.lin = null; d.ovKey = '';
     const chOf = b => { const L = b.getChannelData(0).slice(), R = (b.numberOfChannels > 1 ? b.getChannelData(1) : b.getChannelData(0)).slice(); return { L, R } };
-    d.stems = null; renderStems(i); let parts = null; const so = stemsOf(id);
+    d.stems = null; d.stemLoading = true; renderStems(i); let parts = null; const so = stemsOf(id);
     if (so.length >= 2) {
       q('.ana', deckEl(i)).textContent = 'Lade Stems …'; const bufs = [];
-      for (const st of so) { const x = await BW.ensureSample(st.id); if (x && Math.abs(x.buffer.duration - buf.duration) < 2 && x.buffer.sampleRate === buf.sampleRate) bufs.push([st, x.buffer]) }
+      for (const st of so) { const x = await BW.ensureSample(st.id); if (x && Math.abs(x.buffer.duration - buf.duration) < 3) { try { bufs.push([st, await toRate(x.buffer, buf.sampleRate)]) } catch (e) { console.error(e) } } }
       q('.ana', deckEl(i)).textContent = '';
       if (bufs.length >= 2 && d.tr && d.tr.id === id) { parts = bufs.map(([, b]) => chOf(b)); d.stems = bufs.map(([st]) => ({ label: st.label, vol: 1, mute: false })) }
     }
-    if (!d.tr || d.tr.id !== id) return;
+    d.stemLoading = false; if (!d.tr || d.tr.id !== id) return;
     const S = parts || [chOf(buf)]; const tr = []; S.forEach(x => tr.push(x.L.buffer, x.R.buffer));
     E.C[i].node.port.postMessage({ t: 'load', S }, tr); d.pos = 0; d.r = 0; d.ct = ac.currentTime; renderStems(i);
     E.C[i].trim.gain.value = clamp(.16 / d.tr.wave.rms, .3, 3);
@@ -261,15 +269,32 @@
     if (!d.m || !d.m.bpm) { q('.ana', deckEl(i)).textContent = 'Analysiere BPM & Tonart …'; d.m = await analyze(id, buf, sm.name); if (d.tr && d.tr.id === id) { q('.ana', deckEl(i)).textContent = ''; afterMeta(i) } }
     else afterMeta(i);
   }
-  function afterMeta(i) { const d = D[i]; if (!d.m) return; if (!d.m.cues) d.m.cues = []; if (d.m.cue == null) d.m.cue = d.m.off || 0; if (d.pos === 0) seek(i, d.m.cue); uiDeck(i); renderLib(); setEcho(i) }
+  // Welcher Schlag ist die "1"? – der mit dem meisten Bass über den ganzen Titel
+  function findDownbeat(d) {
+    const m = d.m, wv = d.tr.wave, bl = 60 / m.bpm, sc = [0, 0, 0, 0], dur = d.tr.buf.duration;
+    for (let k = 0, t = m.off || 0; t < dur; k++, t += bl) { const b = Math.round(t * wv.pps); let e = 0; for (let j = b - 2; j <= b + 3; j++) if (j >= 0 && j < wv.n) e += wv.lo[j]; sc[k % 4] += e }
+    const best = sc.indexOf(Math.max(...sc)); m.off = (m.off || 0) + best * bl; while (m.off - 4 * bl >= 0) m.off -= 4 * bl; m.db = true; saveST();
+  }
+  function afterMeta(i) { const d = D[i]; if (!d.m) return; if (d.m.bpm && !d.m.db) findDownbeat(d); if (!d.m.cues) d.m.cues = []; if (d.m.cue == null) d.m.cue = d.m.off || 0; if (d.pos === 0) seek(i, d.m.cue); uiDeck(i); renderLib(); setEcho(i) }
   const deckEl = i => qa('.deck', root)[i];
   const beatLen = d => d.m && d.m.bpm ? 60 / d.m.bpm : 0;
   function snap(d, t, mode) { const bl = beatLen(d); if (!ST.quant || !bl) return t; const k = (t - (d.m.off || 0)) / bl; return (d.m.off || 0) + (mode === 'floor' ? Math.floor(k + 1e-6) : Math.round(k)) * bl }
   function seek(i, t) { const d = D[i]; if (!d.tr) return; t = clamp(t, 0, d.tr.buf.duration - .01); send(i, { t: 'seek', v: t * sr() }); d.pos = t * sr(); d.ct = ac.currentTime }
   function play(i, v) {
     const d = D[i]; if (!d.tr) return; if (v === undefined) v = !d.playing;
-    if (v) { ac.resume(); const o = D[1 - i]; if (d.sync && o.playing && o.m && d.m) alignPhase(i) }
-    d.playing = v; send(i, { t: 'play', v }); uiDeck(i);
+    const o = D[1 - i];
+    if (v) {
+      ac.resume();
+      if (ST.quant && o.playing && !o.pend && beatLen(o) && beatLen(d)) {
+        // Takt-Start: auf die nächste "1" des laufenden Decks warten und selbst auf einer "1" beginnen
+        const barO = 4 * beatLen(o), barD = 4 * beatLen(d), ph = (((tNow(o) - (o.m.off || 0)) / barO) % 1 + 1) % 1;
+        let wait = (1 - ph) * barO / (o.rate || 1); if (wait < .06) wait += barO / (o.rate || 1);
+        let t = (d.m.off || 0) + Math.round((tNow(d) - (d.m.off || 0)) / barD) * barD; if (t < 0) t += barD; seek(i, t);
+        d.playing = true; d.pend = true; send(i, { t: 'play', v: true, at: ac.currentTime + wait }); uiDeck(i); return;
+      }
+      if (d.sync && o.playing && o.m && d.m) alignPhase(i);
+    }
+    d.pend = false; d.playing = v; send(i, { t: 'play', v }); uiDeck(i);
   }
   function setRate(i, r, silent) {
     const d = D[i]; d.rate = r; send(i, { t: 'rate', v: r }); const pct = (r - 1) * 100;
@@ -362,7 +387,7 @@
   // Bibliothek als Baum: Songs oben, ihre Stems (Gesang, Bass, Beat …) zum Aufklappen darunter
   function libTree() {
     const S = BW.SIDX, f = (q('.srch', root).value || '').toLowerCase(), kids = {}, tops = [];
-    for (const id in S) { const s = S[id]; if (s.parent && S[s.parent]) (kids[s.parent] = kids[s.parent] || []).push(id); else if (!s.virtual) tops.push(id) }
+    for (const id in S) { const s = S[id]; if (s.del) continue; if (s.parent && S[s.parent]) (kids[s.parent] = kids[s.parent] || []).push(id); else if (!s.virtual) tops.push(id) }
     for (const id in S) if (S[id].virtual && kids[id]) tops.push(id);
     const item = id => ({ id, name: S[id].name, m: ST.tracks[id] || null, t: S[id].t || 0, virt: !!S[id].virtual });
     const out = [];
@@ -418,7 +443,7 @@
     q('.ttl', el).textContent = d.tr ? d.tr.name : 'Leer – zieh einen Titel aus der Liste hierher';
     q('.kn', el).innerHTML = d.m && d.m.key != null ? `<span class="key">${cam(d.m)}</span> ${keyName(d.m)}` : '';
     uiBpm(i);
-    q('.play', el).classList.toggle('on', d.playing); q('.sync', el).classList.toggle('on', d.sync);
+    q('.play', el).classList.toggle('on', d.playing); q('.play', el).classList.toggle('pend', !!d.pend); q('.sync', el).classList.toggle('on', d.sync);
     qa('.hc', el).forEach(b => { const k = +b.dataset.k, set = d.m && d.m.cues && d.m.cues[k] != null; b.classList.toggle('set', !!set); b.style.background = set ? HC[k] : '' });
     qa('.lp', el).forEach(b => b.classList.toggle('on', !!d.loop && d.loopB === +b.dataset.b));
     q('.loff', el).classList.toggle('on', !!d.loop); q('.fxon', el).classList.toggle('on', d.fxOn);
@@ -491,7 +516,9 @@
     for (let i = 0; i < 2; i++) {
       const d = D[i], el = deckEl(i); drawZoom(i); drawOv(i); drawJog(i);
       const t = tNow(d), dur = d.tr ? d.tr.buf.duration : 0; q('.el', el).textContent = fmt(t, true); q('.rm', el).textContent = '-' + fmt((dur - t) / (d.rate || 1));
-      q('.tp', el).textContent = d.loop ? 'LOOP ' + (d.loopB ? (d.loopB === .5 ? '1/2' : d.loopB) + ' Schläge' : '') : (d.sync ? 'SYNC' : '');
+      const bt = q('.bt', el), bl = beatLen(d);
+      if (bl) { const k = Math.floor((t - (d.m.off || 0)) / bl + 1e-4), bi = ((k % 4) + 4) % 4; qa('i', bt).forEach((x, j) => { x.classList.toggle('on', j === bi); x.classList.toggle('one', j === 0) }); q('b', bt).textContent = k < 0 ? 'Intro' : 'Takt ' + (Math.floor(k / 4) + 1) } else { qa('i', bt).forEach(x => x.classList.remove('on')); q('b', bt).textContent = '' }
+      q('.tp', el).textContent = d.pend ? 'startet auf der 1 …' : d.loop ? 'LOOP ' + (d.loopB ? (d.loopB === .5 ? '1/2' : d.loopB) + ' Schläge' : '') : (d.sync ? 'SYNC' : '');
       drawVu(q('.v' + i, root), E && E.C[i].an, i);
     }
     drawVu(q('.vum', root), E && E.an, 2);
@@ -543,7 +570,7 @@
       q('.loff', el).onclick = () => { d.loopB = null; setLoop(i, null) };
       qa('.bj', el).forEach(b => b.onclick = () => beatJump(i, +b.dataset.n));
       const sb = q('.stems', el);
-      sb.onclick = e => { const b = e.target.closest('.stb'); if (b) { const st = d.stems[+b.dataset.k]; st.mute = !st.mute; stemGain(i, +b.dataset.k); b.classList.toggle('off', st.mute); return } const p = e.target.closest('[data-p]'); if (p) stemPreset(i, p.dataset.p) };
+      sb.onclick = e => { if (e.target.closest('.mkst')) { if (d.playing) play(i, false); BW.stemDialog(d.tr.id); return } const b = e.target.closest('.stb'); if (b) { const st = d.stems[+b.dataset.k]; st.mute = !st.mute; stemGain(i, +b.dataset.k); b.classList.toggle('off', st.mute); return } const p = e.target.closest('[data-p]'); if (p) stemPreset(i, p.dataset.p) };
       sb.oninput = e => { const r = e.target.closest('.stv'); if (!r) return; const k = +r.dataset.k; d.stems[k].vol = +r.value; stemGain(i, k) };
       sb.ondblclick = e => { const r = e.target.closest('.stv'); if (!r) return; const k = +r.dataset.k; r.value = 1; d.stems[k].vol = 1; stemGain(i, k) };
       q('.fxs', el).onchange = e => { d.fx = e.target.value; setFx(i) };
@@ -571,6 +598,7 @@
     const T = q('.tbl', root);
     T.onclick = e => { const th = e.target.closest('th[data-k]'); if (th) { const k = th.dataset.k; SORT = SORT.k === k ? { k, dir: -SORT.dir } : { k, dir: k === 'n' || k === 'k' ? 1 : -1 }; renderLib(); return } const b = e.target.closest('.ld'); if (b) { loadTrack(+b.dataset.d, b.closest('tr').dataset.id); return } const tg = e.target.closest('[data-t]'); if (tg) toggleOpen(tg.dataset.t) };
     T.ondblclick = e => { const tr = e.target.closest('tr[data-id]'); if (!tr || e.target.closest('button')) return; const i = !D[0].playing ? 0 : !D[1].playing ? 1 : -1; if (i < 0) toast('Beide Decks spielen – stoppe zuerst eins'); else loadTrack(i, tr.dataset.id) };
+    T.oncontextmenu = e => { const tr = e.target.closest('tr[data-id]'); if (!tr) return; e.preventDefault(); libMenu(tr.dataset.id, e.clientX, e.clientY) };
     T.ondragstart = e => { const tr = e.target.closest('tr[data-id]'); if (tr) { e.dataTransfer.setData('text/bw-track', tr.dataset.id); e.dataTransfer.effectAllowed = 'copy' } };
     const lib = q('.lib', root); lib.ondragover = e => { e.preventDefault(); e.stopPropagation() }; lib.ondrop = e => { e.preventDefault(); e.stopPropagation(); if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files) };
     root.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation() }); root.addEventListener('drop', e => { e.preventDefault(); e.stopPropagation() });
@@ -580,16 +608,33 @@
     q('.addf', root).onclick = () => { const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = 'audio/*,.mp3,.wav,.ogg,.flac,.m4a'; inp.onchange = () => addFiles(inp.files); inp.click() };
     q('.fromStudio', root).onclick = async () => { if (!BW.hasSong()) { toast('Im Studio ist der Song noch leer (Playlist hat keine Clips)'); return } toast('Rendere den Studio-Song …'); try { const buf = await BW.renderSong(); BW.newSample(buf, BW.songName() + ' (Studio)'); renderLib(); toast('Studio-Song liegt jetzt in der Bibliothek') } catch (e) { toast('Ging nicht: ' + (e && e.message || e)) } };
   }
+  function libMenu(id, x, y) {
+    const S = BW.SIDX, s = S[id]; if (!s) return; const kids = Object.keys(S).filter(k => S[k].parent === id && !S[k].del), hasSt = stemsOf(id).length >= 2;
+    BW.menu(x, y, [{ h: s.name.slice(0, 60) },
+      { l: 'Auf Deck A laden', f: () => loadTrack(0, id) }, { l: 'Auf Deck B laden', f: () => loadTrack(1, id) }, '-',
+      { l: 'Umbenennen …', f: () => BW.ask('Titel umbenennen', s.name, v => { v = v.trim(); if (!v) return; s.name = v.slice(0, 80); if (BW.SAMPLES[id]) BW.SAMPLES[id].name = s.name; BW.sidxSave(); BW.renderBrowser(); D.forEach((d, i) => { if (d.tr && d.tr.id === id) { d.tr.name = s.name; uiDeck(i) } }); renderLib() }) },
+      { l: 'BPM & Tonart neu erkennen', f: async () => { delete (ST.tracks[id] || {}).bpm; const sm = await BW.ensureSample(id); if (sm) { toast('Analysiere …'); await analyze(id, sm.buffer, sm.name); renderLib(); D.forEach((d, i) => { if (d.tr && d.tr.id === id) { d.m = ST.tracks[id]; afterMeta(i) } }); toast('Fertig') } } },
+      ...(!s.parent && !hasSt ? [{ l: 'In Stems trennen …', f: () => BW.stemDialog(id) }] : []), '-',
+      { l: kids.length ? `Aus der Bibliothek löschen (mit ${kids.length} Spur${kids.length === 1 ? '' : 'en'})` : 'Aus der Bibliothek löschen', f: () => delTrack(id) }]);
+  }
+  function delTrack(id) {
+    const S = BW.SIDX, s = S[id], all = [id, ...Object.keys(S).filter(k => S[k].parent === id && !S[k].del)], p = document.createElement('p');
+    p.innerHTML = `<b>${esc(s.name)}</b>${all.length > 1 ? ` und ${all.length - 1} Spur${all.length === 2 ? '' : 'en'} (Stems)` : ''} aus der Bibliothek löschen?<br><small style="color:#8d999f">Verschwindet auch im Studio unter „Meine Samples“. Studio-Songs, die den Titel schon benutzen, behalten ihren Ton.</small>`;
+    BW.modal('Aus der Bibliothek löschen', p, [{ l: 'Abbrechen' }, { l: 'Löschen', primary: 1, f: () => {
+      for (const k of all) { S[k].del = true; delete ST.tracks[k]; OPEN.delete(k) } ST.open = [...OPEN]; saveST(); BW.sidxSave(); BW.renderBrowser(); renderLib();
+      toast(all.length > 1 ? 'Gelöscht (mit Stems)' : 'Gelöscht') } }]);
+  }
   function bpmDialog(i) {
     const d = D[i]; if (!d.m || !d.m.bpm) return; const box = document.createElement('div'); box.innerHTML = `<p>Erkannt: <b>${d.m.bpm.toFixed(1)} BPM</b>. Wenn das doppelt oder halb so schnell ist wie gefühlt, korrigiere es hier.</p><input type="number" step="0.1" min="40" max="250" value="${d.m.bpm}" style="font-size:18px;width:120px">`;
     const inp = box.querySelector('input'), apply = v => { v = +v; if (!(v > 30 && v < 300)) return; d.m.bpm = v; saveST(); uiDeck(i); setEcho(i); renderLib(); const o = D[1 - i]; if (o.sync) syncTempo(1 - i); if (d.sync) syncTempo(i) };
-    BW.modal('BPM korrigieren – Deck ' + LET[i], box, [{ l: '÷ 2', f: () => apply(d.m.bpm / 2) }, { l: '× 2', f: () => apply(d.m.bpm * 2) }, { l: 'Raster hier', f: () => { d.m.off = tNow(d) % (60 / d.m.bpm); saveST() } }, { l: 'Übernehmen', primary: 1, f: () => apply(inp.value) }]);
+    BW.modal('BPM korrigieren – Deck ' + LET[i], box, [{ l: '÷ 2', f: () => apply(d.m.bpm / 2) }, { l: '× 2', f: () => apply(d.m.bpm * 2) }, { l: 'Takt „1“ ist hier', f: () => { const bar = 4 * 60 / d.m.bpm; d.m.off = tNow(d) % bar; d.m.db = true; saveST() } }, { l: 'Übernehmen', primary: 1, f: () => apply(inp.value) }]);
   }
   function help() {
     const b = document.createElement('div'); b.style.maxWidth = '640px';
     b.innerHTML = `<p><b>So legst du auf:</b> Zieh einen Titel aus der Bibliothek auf Deck A und einen auf Deck B (oder klick auf <b>A</b>/<b>B</b>). Beatwerk erkennt automatisch BPM und Tonart. Drück ▶ auf Deck A, dann <b>SYNC</b> auf Deck B und ▶ – beide laufen im gleichen Takt. Mit dem <b>Crossfader</b> blendest du rüber, oder klick auf <b>Überblenden ⇄</b>.</p>
 <p><b>Jog-Rad:</b> innen ziehen = scratchen, Außenring beim Spielen = kurz schneller/langsamer schieben. <b>Wellen oben</b>: ziehen = scratchen, Mausrad = Zoom.</p>
 <p><b>CUE:</b> im Stopp setzt es den Cue-Punkt, gedrückt halten spielt ihn an, beim Spielen springt es zurück. <b>Hot Cues 1–8:</b> leer = Punkt setzen, gesetzt = dorthin springen, Rechtsklick = löschen.</p>
+<p><b>Takte:</b> Neben der Zeit siehst du Takt und Schlag (●○○○ = die „1“). Ist <b>⊞ Raster</b> an und läuft das andere Deck schon, startet ▶ automatisch genau auf der nächsten „1“ – so laufen beide Songs im gleichen Takt. Liegt die „1“ mal falsch, stell das Deck auf die richtige Stelle, klick auf die BPM-Zahl und dann auf „Takt „1“ ist hier“.</p>
 <p><b>Loops:</b> 1/2 bis 16 Schläge, nochmal klicken beendet. <b>Raster</b> sorgt dafür, dass alles auf Schläge einrastet.</p>
 <p><b>Mixer:</b> GAIN, HÖHEN/MITTEN/BASS (ganz links = aus), FILTER (links Tiefpass, rechts Hochpass), Kanalfader. Doppelklick auf einen Knopf setzt ihn zurück.</p>
 <p><b>Stems:</b> Hast du einen Song im Studio in Stems getrennt, spielt das Deck automatisch alle Teile gleichzeitig ab. Unter der Wellenform kannst du Gesang, Beat, Bass und Instrumente einzeln an/aus schalten und lauter/leiser machen – oder per Knopf <b>Acapella</b> bzw. <b>Instrumental</b>.</p>
