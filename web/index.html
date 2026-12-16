@@ -298,7 +298,7 @@ select,input{font:inherit;font-size:14px;color:var(--ink);background:var(--lcd);
   <aside id="browser"></aside><div id="bresize" data-h="<b>Browser-Breite</b> – ziehen, damit lange Namen ganz lesbar sind. Doppelklick: Zeilenumbruch an/aus"></div>
   <div id="ws">
    <section class="win" id="w-pl">
-    <div class="wt"><b>Playlist</b><span class="tools"><button class="sbtn on" data-pltool="draw" data-h="<b>Stift</b> – Clips setzen, verschieben, Ränder ziehen (Audio: links/rechts trimmen). Klick wählt aus, Strg+Klick wählt mehrere. Rechtsklick: Menü (Teilen, Kopieren, Löschen …). Umschalt+Ziehen kopiert. Doppelklick auf Audio: Bearbeiten">✎</button><button class="sbtn" data-pltool="cut" data-h="<b>Schneiden</b> – Klick auf einen Clip teilt ihn an der Stelle (Raster beachten)">✂</button><button class="sbtn" data-pltool="mute" data-h="<b>Stumm</b> – Klick (oder drüberziehen) schaltet einzelne Clips stumm">🔇</button><select id="plSnap" data-h="<b>Raster</b> der Playlist"><option value="16">Takt</option><option value="4">Schlag</option><option value="1">Schritt</option></select><button class="sbtn" id="plRecBtn" data-h="<b>Mikrofon-Aufnahme</b> an der Position des Strichs">🎤</button><button class="sbtn" id="plZoomOut" data-h="Herauszoomen">−</button><button class="sbtn" id="plZoomIn" data-h="Hineinzoomen">+</button><button class="sbtn" id="plAudio" data-h="<b>Audiodatei</b> als Spur in die Playlist legen oder in Stems (Beat, Bass, Gesang, Instrumente) trennen">Audio / Stems …</button><button class="sbtn" id="plDelSel" hidden data-h="<b>Ausgewählte Clips löschen</b> (Entf)">🗑 Löschen</button><span class="lbl" id="plInfo"></span></span><button class="wx" data-h="Schließen">×</button></div>
+    <div class="wt"><b>Playlist</b><span class="tools"><button class="sbtn on" data-pltool="draw" data-h="<b>Stift</b> – Clips setzen, verschieben, Ränder ziehen (Audio: links/rechts trimmen). Klick wählt aus, Strg+Klick wählt mehrere. Rechtsklick: Menü (Teilen, Kopieren, Löschen …). Umschalt+Ziehen kopiert. Doppelklick auf Audio: Bearbeiten">✎</button><button class="sbtn" data-pltool="cut" data-h="<b>Schneiden</b> – Klick auf einen Clip teilt ihn an der Stelle (Raster beachten)">✂</button><button class="sbtn" data-pltool="mute" data-h="<b>Stumm</b> – Klick (oder drüberziehen) schaltet einzelne Clips stumm">🔇</button><select id="plSnap" data-h="<b>Raster</b> der Playlist"><option value="16">Takt</option><option value="4">Schlag</option><option value="1">Schritt</option></select><button class="sbtn" id="plRecBtn" data-h="<b>Mikrofon-Aufnahme</b> an der Position des Strichs">🎤</button><button class="sbtn" id="plZoomOut" data-h="Herauszoomen">−</button><button class="sbtn" id="plZoomIn" data-h="Hineinzoomen">+</button><button class="sbtn" id="plAudio" data-h="<b>Audiodatei</b> als Spur in die Playlist legen oder in Stems (Beat, Bass, Gesang, Instrumente) trennen">Audio / Stems …</button><button class="sbtn" id="plAutoMix" style="color:#ffcf7a" data-h="<b>✨ KI-Mix &amp; Master</b> – hört sich jede Spur an und stellt Lautstärke, EQ, Kompressor, Hall und das Mastering automatisch so ein, dass alles sauber zusammenpasst (Gesang vorne, Beat druckvoll, Bass klar). Rückgängig jederzeit möglich.">✨ KI-Mix</button><button class="sbtn" id="plDelSel" hidden data-h="<b>Ausgewählte Clips löschen</b> (Entf)">🗑 Löschen</button><span class="lbl" id="plInfo"></span></span><button class="wx" data-h="Schließen">×</button></div>
     <div class="wb"><div class="cv" id="plScroll"><div class="spacer" id="plSpacer"></div><canvas id="plCanvas"></canvas></div></div>
    </section>
    <section class="win" id="w-rack">
@@ -310,7 +310,7 @@ select,input{font:inherit;font-size:14px;color:var(--ink);background:var(--lcd);
     <div class="wb"><div class="cv" id="prBox"><div class="spacer" id="prSpacer"></div><canvas id="prCanvas"></canvas></div><div id="prVelBox"><canvas id="prVel" data-h="<b>Velocity</b> (Anschlagstärke) – ziehen zum Ändern"></canvas></div></div>
    </section>
    <section class="win" id="w-mix" hidden>
-    <div class="wt"><b>Mixer</b><span class="tools"></span><button class="wx" data-h="Schließen">×</button></div>
+    <div class="wt"><b>Mixer</b><span class="tools"><button class="sbtn" id="mixAuto" style="color:#ffcf7a" data-h="<b>✨ KI-Mix &amp; Master</b> – automatisch abmischen und mastern">✨ KI-Mix &amp; Master</button></span><button class="wx" data-h="Schließen">×</button></div>
     <div class="wb"><div id="mixer"><div id="strips"></div><div id="fxp"></div></div></div>
    </section>
    <section class="win" id="w-ch" hidden>
@@ -589,6 +589,81 @@ function liveSync(){if(!S.playing||!G)return;const now=ac.currentTime,sd=stepDur
   const st=c.bar*16,en=st+c.dur/sd,p2=pos+.04/sd;if(p2>st+.02&&p2<en-.05)playClip(G,ch,now+.04,(p2-st)*sd,true,c)}}
 function tick(){const sd=stepDur();while(S.next<ac.currentTime+.12){const len=project.mode==='pat'?curPat().len:songSteps();if(S.pos>=len)S.pos=0;scheduleStep(S.pos,S.next,G,project.mode,true,S.first);S.first=false;S.queue.push({pos:S.pos,t:S.next});S.next+=sd;S.pos++}}
 
+
+/* ========== ✨ KI-Mix & Master: analysiert jede Spur und mischt automatisch ========== */
+function amMeasure(buf){const sr=buf.sampleRate,L=buf.getChannelData(0),Rr=buf.numberOfChannels>1?buf.getChannelData(1):L,n=L.length,step=2;
+ const a1=Math.exp(-2*Math.PI*200/sr*step),a2=Math.exp(-2*Math.PI*4000/sr*step);let lp=0,lp2=0,eL=0,eH=0,eA=0,peak=0;
+ const win=Math.floor(sr*.1/step),W=[];let acc=0,k=0;
+ for(let i=0;i<n;i+=step){const x=(L[i]+Rr[i])*.5,ax=Math.abs(L[i])>Math.abs(Rr[i])?Math.abs(L[i]):Math.abs(Rr[i]);if(ax>peak)peak=ax;
+  lp=a1*lp+(1-a1)*x;lp2=a2*lp2+(1-a2)*x;const hi=x-lp2;eL+=lp*lp;eH+=hi*hi;eA+=x*x;acc+=x*x;if(++k>=win){W.push(acc/k);acc=0;k=0}}
+ if(!W.length||eA<1e-9)return null;const mx=Math.max(...W),act=W.filter(w=>w>mx*.01&&w>1e-7);const pw=act.reduce((a,b)=>a+b,0)/Math.max(1,act.length);
+ const crest=20*Math.log10(peak/Math.sqrt(pw)+1e-9);return{db:10*Math.log10(pw+1e-12),peak:20*Math.log10(peak+1e-9),low:eL/eA,high:eH/eA,crest}}
+function amWindow(){const sd=stepDur(),total=songSteps(),n=Math.min(total,Math.ceil(40/sd));if(n>=total)return[0,total];
+ const bars=Math.ceil(total/16),cnt=new Array(bars).fill(0);for(const c of project.clips){if(c.kind==='auto')continue;const st=Math.floor(c.bar),en=Math.ceil(c.bar+clipLen(c));for(let i=Math.max(0,st);i<Math.min(bars,en);i++)cnt[i]++}
+ const wb=Math.ceil(n/16);let best=0,bi=0;for(let i=0;i+wb<=bars;i++){let sm=0;for(let j=i;j<i+wb;j++)sm+=cnt[j];if(sm>best){best=sm;bi=i}}return[bi*16,Math.min(n,total-bi*16)]}
+async function amRender(win,inserts){const sd=stepDur(),[a,n]=win,sr=22050,K=inserts?NMIX+1:2,len=Math.ceil((n*sd+.3)*sr);
+ const oc=new OfflineAudioContext(K,len,sr),g=buildGraph(oc);
+ if(inserts){try{g.out.disconnect(oc.destination)}catch(e){}oc.destination.channelCount=K;oc.destination.channelCountMode='explicit';oc.destination.channelInterpretation='discrete';
+  const mg=oc.createChannelMerger(K);for(let i=1;i<=NMIX;i++){const t=oc.createGain();t.channelCount=1;t.channelCountMode='explicit';t.channelInterpretation='speakers';g.ins[i].input.connect(t);t.connect(mg,0,i)}mg.connect(oc.destination)}
+ for(let s=a;s<a+n;s++)scheduleStep(s,.01+(s-a)*sd,g,'song',false,s===a);const buf=await oc.startRendering();if(!inserts)return buf;
+ const out={};for(let i=1;i<=NMIX;i++){const d=buf.getChannelData(i);const b=new AudioBuffer({length:d.length,numberOfChannels:1,sampleRate:sr});b.copyToChannel(d,0);out[i]=b}return out}
+function amRole(ch,m){const t=((ch.name||'')+' '+((SAMPLES[ch.sample]||{}).name||'')+' '+(ch.type||'')).toLowerCase();
+ if(/gesang|vocal|vox|stimme|acapella|a cappella|voice|rap|hook|chor|aufnahme|mikro|rec\b/.test(t))return 'vox';
+ if(/\bbass|808|sub\b|b808|reese/.test(t))return 'bass';
+ if(/drum|beat|kick|snare|hat|clap|perc|tom|rim|shaker|schlag|loop/.test(t))return 'drums';
+ if(m){if(m.low>.6)return 'bass';if(m.crest>14&&m.high>.12)return 'drums'}return 'music'}
+const AM_NAME={vox:'Gesang',drums:'Beat / Drums',bass:'Bass',music:'Instrumente / Melodie'};
+async function autoMix(){if(!project.clips.length)return toast('Leg erst etwas in die Playlist – dann kann ich mischen');
+ if(S.playing)stop(true);ensureAudio();await loadSamplesFor(project);
+ const used=new Map();for(const c of project.clips){if(c.kind==='audio'){const ch=chById(c.ch);if(ch&&SAMPLES[ch.sample])used.set(ch.id,ch)}else if(!c.kind){const p=patById(c.pat);if(!p)continue;for(const ch of project.channels){const st=p.steps[ch.id],nt=p.notes[ch.id];if((st&&st.some&&st.some(x=>x))||(nt&&nt.length))used.set(ch.id,ch)}}}
+ const chs=[...used.values()];if(!chs.length)return toast('Keine hörbaren Spuren gefunden');
+ const before=JSON.parse(JSON.stringify({mixer:project.mixer,master:project.master,fx:project.fx,ch:project.channels.map(c=>({id:c.id,mix:c.mix,solo:c.solo,vol:c.vol}))}));
+ pushUndo();const prog=busy('✨ KI-Mix & Master','Ich höre mir jede Spur einzeln an …');
+ const M=project.mixer,soloSave=project.channels.map(c=>c.solo);
+ try{
+  // jede Spur bekommt einen eigenen Mixer-Kanal, neutral starten
+  const shared=new Map();for(const ch of chs){if(ch.mix&&!shared.has(ch.mix))shared.set(ch.mix,ch.id);else if(!ch.mix||shared.get(ch.mix)!==ch.id){const n=nextMix();if(n){ch.mix=n;shared.set(n,ch.id)}}}
+  for(const ch of chs)if(ch.mix){const m=M[ch.mix];Object.assign(m,mixDef(ch.mix),{name:ch.name.slice(0,24),fx:[],out:0});if(!(ch.vol>0.05))ch.vol=.8}
+  Object.assign(M[0],mixDef(0),{fx:[]});project.master=.85;project.fx.limit=false;
+  // 1) jede Spur solo analysieren
+  const info=[];prog(.1);
+  const solo=chs.filter(ch=>ch.mix&&chs.filter(o=>o.mix===ch.mix).length===1);const win=amWindow();const bufs=await amRender(win,true);prog(.5);
+  for(const ch of chs){let me=null;if(solo.includes(ch))me=amMeasure(bufs[ch.mix]);else{project.channels.forEach(c=>c.solo=c===ch);me=amMeasure(await amRender(win,false));project.channels.forEach(c=>c.solo=false)}info.push({ch,me,role:amRole(ch,me)})}
+  project.channels.forEach((c,i)=>c.solo=soloSave[i]);
+  const hasVox=info.some(x=>x.role==='vox'&&x.me),kick=project.channels.find(c=>/kick/.test(c.type||'')&&used.has(c.id));
+  const TGT=hasVox?{vox:-16,drums:-18,bass:-20,music:-23}:{vox:-16,drums:-16,bass:-19,music:-21};
+  const nPer={};info.forEach(x=>nPer[x.role]=(nPer[x.role]||0)+1);
+  const rep=[];
+  for(const x of info){const {ch,me,role}=x;if(!me||!ch.mix){rep.push('„'+ch.name+'“: still oder ohne eigenen Mixer-Kanal – übersprungen');continue}
+   const ty=(ch.type||'')+' '+(ch.name||'').toLowerCase(),kit=role==='drums'&&ch.type!=='audio'?(/kick/.test(ty)?0:/snare|clap/.test(ty)?-3:/open/.test(ty)?-12:/hat|shaker/.test(ty)?-10:-8):null;
+   const m=M[ch.mix],want=kit!=null?TGT.drums+kit:TGT[role]-(role==='drums'?10*Math.log10(nPer.drums||1)*.5:10*Math.log10(nPer[role]||1)),delta=clamp((want-me.db)*.75,-12,9);
+   m.vol=clamp(.8*Math.pow(10,delta/20),.02,3.9);const fx=[],what=[];
+   const cut=hz=>Math.log(hz/.6/30)/Math.log(650);
+   if(role==='vox'){m.hp=true;m.cut=cut(100);m.res=0;m.lo=-1;m.mid=me.high<.06?2:1;m.hi=me.high<.08?4:2.5;m.rev=.16;m.dly=.07;m.pan=0;
+     fx.push({...fxDefaults('comp'),thr:clamp(me.db+4,-40,-8),ratio:3.5,att:.008,rel:.15,gain:4});what.push('Tiefen-Rumpeln weg','Präsenz & Luft','Kompressor (gleichmäßig nach vorne)','etwas Hall & Echo')}
+   else if(role==='drums'){m.lo=me.low<.25?2:.5;m.hi=me.high<.1?2:1;m.mid=hasVox?-1:0;fx.push({...fxDefaults('comp'),thr:clamp(me.db+6,-40,-6),ratio:3,att:.025,rel:.12,gain:2.5});what.push('Punch-Kompressor','Kick & Glanz betont');if(hasVox)what.push('Platz für den Gesang')}
+   else if(role==='bass'){m.hi=-3;m.mid=-1.5;m.lo=me.low<.4?2:0;m.pan=0;fx.push({...fxDefaults('comp'),thr:clamp(me.db+3,-40,-8),ratio:4,att:.02,rel:.2,gain:3});if(kick&&ch.id!==kick.id){fx.push({...fxDefaults('duck'),src:kick.id,amt:.35,rel:.18});what.push('macht Platz für die Kick')}what.push('Bass gleichmäßig & klar','Matsch in den Mitten raus')}
+   else{m.hp=true;m.cut=cut(hasVox?160:90);m.res=0;m.mid=hasVox?-3:-1;m.hi=me.high<.05?2:.5;m.rev=.08;fx.push({...fxDefaults('width'),w:1.3});if(kick&&ch.id!==kick.id){fx.push({...fxDefaults('duck'),src:kick.id,amt:.25,rel:.2})}what.push('Tiefen entschlackt (Platz für Bass)');if(hasVox)what.push('Mitten abgesenkt → Gesang setzt sich durch');what.push('breiter im Stereobild')}
+   m.fx=fx;rep.push('<b>'+esc0(ch.name)+'</b> → erkannt als <i>'+AM_NAME[role]+'</i>: Lautstärke '+(delta>=0?'+':'')+delta.toFixed(1)+' dB, '+what.join(', '))}
+  // Panorama: mehrere Instrumente leicht verteilen
+  const mus=info.filter(x=>x.role==='music'&&x.ch.mix);if(mus.length>1)mus.forEach((x,i)=>M[x.ch.mix].pan=((i%2?1:-1)*Math.min(.35,.15+.1*Math.floor(i/2))));
+  // 2) Master: Glue-Kompressor + Limiter, dann Lautheit messen und anpassen
+  M[0].lo=.5;M[0].hi=1;M[0].fx=[{...fxDefaults('comp'),thr:-14,ratio:2,att:.03,rel:.25,gain:1.5}];project.fx.limit=true;
+  prog(.9);const mixBuf=await amRender(win,false);const mm=amMeasure(mixBuf);
+  let mm2=mm;if(mm){project.master=clamp(.85*Math.pow(10,clamp(-14-mm.db,-12,9)/20),.1,3.5);
+   for(let it=0;it<1;it++){prog(.93+it*.03);mm2=amMeasure(await amRender(win,false));if(!mm2)break;const over=mm2.peak>-.3?mm2.peak+.3:0,lo=mm2.db<-15.5?Math.min(-15.5-mm2.db,-.3-mm2.peak):0;if(!over&&lo<=.3)break;project.master=clamp(project.master*Math.pow(10,(lo>0&&!over?lo:-over)/20),.1,3.5)}}
+  prog(1);
+  G&&(()=>{for(const c of project.channels)applyCh(c);for(let i=0;i<=NMIX;i++){applyStrip(G,i);rebuildFx(G,i);if(i)routeStrip(G,i)}applyFx(G)})();
+  renderAll();save();closeModal();
+  const after=JSON.parse(JSON.stringify({mixer:project.mixer,master:project.master,fx:project.fx,ch:project.channels.map(c=>({id:c.id,mix:c.mix,solo:c.solo,vol:c.vol}))}));
+  const setState=st=>{project.mixer.splice(0,project.mixer.length,...JSON.parse(JSON.stringify(st.mixer)));project.master=st.master;project.fx=JSON.parse(JSON.stringify(st.fx));st.ch.forEach(o=>{const c=chById(o.id);if(c)Object.assign(c,o)});if(G){for(const c of project.channels)applyCh(c);for(let i=0;i<=NMIX;i++){applyStrip(G,i);rebuildFx(G,i);if(i)routeStrip(G,i)}applyFx(G)}renderAll();save()};
+  const b=el('div');b.innerHTML='<p>Fertig! So habe ich gemischt:</p><ul style="line-height:1.55;padding-left:18px;max-height:42vh;overflow:auto">'+rep.map(r=>'<li>'+r+'</li>').join('')+'<li><b>Master</b> → sanfter Bus-Kompressor, Limiter gegen Übersteuern, Lautheit auf Streaming-Niveau, Spitzen unter 0 dB'+'</li></ul><p style="color:#9aa5ab">Tipp: Mit „Vorher / Nachher“ kannst du beim Abspielen vergleichen. Alles lässt sich danach im Mixer feinjustieren – oder mit Rückgängig komplett zurücknehmen.</p>';
+  const ab=el('div','btnrow');const bA=el('button','','▶ Abspielen'),bB=el('button','pri','Nachher (KI-Mix)'),bV=el('button','','Vorher');ab.append(bA,bV,bB);b.append(ab);
+  bA.onclick=()=>{play();bA.textContent=S.playing?'■ Stopp':'▶ Abspielen'};
+  bV.onclick=()=>{setState(before);bV.className='pri';bB.className=''};bB.onclick=()=>{setState(after);bB.className='pri';bV.className=''};
+  modal('✨ KI-Mix & Master',b,[{l:'Rückgängig',f:()=>{setState(before);toast('Mix zurückgesetzt')}},{l:'Behalten',primary:1,f:()=>{setState(after);toast('KI-Mix übernommen ✓')}}]);
+ }catch(e){console.error(e);project.channels.forEach((c,i)=>c.solo=soloSave[i]);closeModal();toast('KI-Mix fehlgeschlagen: '+(e.message||e))}}
+const esc0=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 // Ton-Prüfung: findet, warum die Playlist stumm ist, und repariert es
 async function soundCheck(auto){const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');ensureAudio();try{if(ac.state!=='running')await ac.resume()}catch(e){}
  await loadSamplesFor(project);
@@ -1222,7 +1297,7 @@ velCan.addEventListener('pointerdown',e=>{e.preventDefault();velCan.setPointerCa
 /* ========== Playlist ========== */
 const PL={bw:56,th:40,drag:null},HEADW=110,PRUL=22;
 const plBox=$('#plScroll'),plCan=$('#plCanvas'),plSp=$('#plSpacer');
-$('#plAudio').onclick=()=>$('#fileSample').click();
+$('#plAutoMix').onclick=()=>autoMix();$('#mixAuto').onclick=()=>autoMix();$('#plAudio').onclick=()=>$('#fileSample').click();
 $('#plZoomIn').onclick=()=>{PL.bw=Math.min(240,PL.bw*1.25);plDraw()};$('#plZoomOut').onclick=()=>{PL.bw=Math.max(14,PL.bw/1.25);plDraw()};
 plBox.addEventListener('scroll',()=>plDraw());
 plBox.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();PL.bw=clamp(PL.bw*(e.deltaY<0?1.15:1/1.15),14,240);plDraw()}},{passive:false});
