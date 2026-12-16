@@ -287,7 +287,7 @@ select,input{font:inherit;font-size:14px;color:var(--ink);background:var(--lcd);
   <aside id="browser"></aside><div id="bresize" data-h="<b>Browser-Breite</b> – ziehen, damit lange Namen ganz lesbar sind. Doppelklick: Zeilenumbruch an/aus"></div>
   <div id="ws">
    <section class="win" id="w-pl">
-    <div class="wt"><b>Playlist</b><span class="tools"><button class="sbtn on" data-pltool="draw" data-h="<b>Stift</b> – Clips setzen, verschieben, Ränder ziehen (Audio: links/rechts trimmen). Umschalt+Ziehen kopiert. Doppelklick auf Audio: Bearbeiten">✎</button><button class="sbtn" data-pltool="cut" data-h="<b>Schneiden</b> – Klick auf einen Clip teilt ihn an der Stelle (Raster beachten)">✂</button><button class="sbtn" data-pltool="mute" data-h="<b>Stumm</b> – Klick (oder drüberziehen) schaltet einzelne Clips stumm">🔇</button><select id="plSnap" data-h="<b>Raster</b> der Playlist"><option value="16">Takt</option><option value="4">Schlag</option><option value="1">Schritt</option></select><button class="sbtn" id="plRecBtn" data-h="<b>Mikrofon-Aufnahme</b> an der Position des Strichs">🎤</button><button class="sbtn" id="plZoomOut" data-h="Herauszoomen">−</button><button class="sbtn" id="plZoomIn" data-h="Hineinzoomen">+</button><button class="sbtn" id="plAudio" data-h="<b>Audiodatei</b> als Spur in die Playlist legen oder in Stems (Beat, Bass, Gesang, Instrumente) trennen">Audio / Stems …</button><button class="sbtn" id="plDelSel" hidden data-h="<b>Ausgewählte Clips löschen</b> (Entf)">🗑 Löschen</button><span class="lbl" id="plInfo"></span></span><button class="wx" data-h="Schließen">×</button></div>
+    <div class="wt"><b>Playlist</b><span class="tools"><button class="sbtn on" data-pltool="draw" data-h="<b>Stift</b> – Clips setzen, verschieben, Ränder ziehen (Audio: links/rechts trimmen). Klick wählt aus, Strg+Klick wählt mehrere. Rechtsklick: Menü (Teilen, Kopieren, Löschen …). Umschalt+Ziehen kopiert. Doppelklick auf Audio: Bearbeiten">✎</button><button class="sbtn" data-pltool="cut" data-h="<b>Schneiden</b> – Klick auf einen Clip teilt ihn an der Stelle (Raster beachten)">✂</button><button class="sbtn" data-pltool="mute" data-h="<b>Stumm</b> – Klick (oder drüberziehen) schaltet einzelne Clips stumm">🔇</button><select id="plSnap" data-h="<b>Raster</b> der Playlist"><option value="16">Takt</option><option value="4">Schlag</option><option value="1">Schritt</option></select><button class="sbtn" id="plRecBtn" data-h="<b>Mikrofon-Aufnahme</b> an der Position des Strichs">🎤</button><button class="sbtn" id="plZoomOut" data-h="Herauszoomen">−</button><button class="sbtn" id="plZoomIn" data-h="Hineinzoomen">+</button><button class="sbtn" id="plAudio" data-h="<b>Audiodatei</b> als Spur in die Playlist legen oder in Stems (Beat, Bass, Gesang, Instrumente) trennen">Audio / Stems …</button><button class="sbtn" id="plDelSel" hidden data-h="<b>Ausgewählte Clips löschen</b> (Entf)">🗑 Löschen</button><span class="lbl" id="plInfo"></span></span><button class="wx" data-h="Schließen">×</button></div>
     <div class="wb"><div class="cv" id="plScroll"><div class="spacer" id="plSpacer"></div><canvas id="plCanvas"></canvas></div></div>
    </section>
    <section class="win" id="w-rack">
@@ -1189,7 +1189,7 @@ function plDraw(){
  for(let t=0;t<project.tracks.length;t++){const y=PRUL+t*th-sy,tr=project.tracks[t];c.fillStyle=t%2?'#343c41':'#384146';c.fillRect(0,y,HEADW,th);c.fillStyle='#1d2326';c.fillRect(0,y+th-1,HEADW,1);c.fillStyle='#c8d1d5';c.font='13px "Barlow Semi Condensed"';c.fillText(tr.name.slice(0,12),24,y+th/2+4);c.fillStyle='#8d999f';c.fillText('⚙',HEADW-16,y+th/2+4);
   c.beginPath();c.arc(12,y+th/2,5,0,7);c.fillStyle=tr.mute?'#3a3f37':'#93dd5e';c.fill()}
  c.fillStyle='#2a3033';c.fillRect(0,0,HEADW,PRUL);c.fillStyle='#8d999f';c.font='11px "Barlow Semi Condensed"';c.fillText(project.mode==='song'?'SONG-Modus':'PAT-Modus (L)',8,15);
- const ns=PL.sel.size?plSelClips().length:0;$('#plDelSel').hidden=!ns;$('#plInfo').textContent=ns?ns+' ausgewählt · Entf löscht · ziehen verschiebt alle · Esc hebt auf':'Klick setzt „'+curPat().name+'“ · Ziehen auf leerer Fläche wählt aus · Rechtsklick löscht';
+ const ns=PL.sel.size?plSelClips().length:0;$('#plDelSel').hidden=!ns;$('#plInfo').textContent=ns?ns+' ausgewählt · Rechtsklick: Menü · Entf löscht · Strg+C/V/D · Esc hebt auf':'Klick setzt „'+curPat().name+'“ · Klick auf Clip wählt aus · Rechtsklick: Menü (Teilen, Kopieren …) · Ziehen auf leerer Fläche wählt mehrere aus';
 }
 function peaks(sm){if(!sm.peaks){const b=sm.buffer,d0=b.getChannelData(0),d1=b.numberOfChannels>1?b.getChannelData(1):d0,n=Math.max(1,Math.ceil(b.duration*200)),st=d0.length/n,a=new Float32Array(n);let mx=0;
  for(let i=0;i<n;i++){let m=0;const e=Math.min(d0.length,Math.floor((i+1)*st));for(let j=Math.floor(i*st);j<e;j+=2){const v=Math.max(Math.abs(d0[j]),Math.abs(d1[j]));if(v>m)m=v}a[i]=m;if(m>mx)mx=m}if(mx>0)for(let i=0;i<n;i++)a[i]/=mx;sm.peaks=a}return sm.peaks}
@@ -1207,6 +1207,23 @@ PL.tool='draw';PL.snap=16;PL.sel=new Set();PL.box=null;
 const cid=c=>c.id||(c.id=uid());
 function plSelClips(){return project.clips.filter(c=>PL.sel.has(cid(c)))}
 function plDelSel(){const n=plSelClips().length;if(!n){PL.sel.clear();plDraw();return}pushUndo();for(let i=project.clips.length-1;i>=0;i--)if(PL.sel.has(project.clips[i].id))project.clips.splice(i,1);PL.sel.clear();plDraw();save();toast(n+(n>1?' Clips':' Clip')+' gelöscht')}
+function clipName(c){if(c.kind==='audio'){const ch=chById(c.ch);return ch?ch.name:'Audio'}if(c.kind==='auto')return 'Automation';const p=patById(c.pat);return p?p.name:'Pattern'}
+function plCopy(cut){const sel=plSelClips();if(!sel.length)return toast('Erst einen Clip anklicken');PL.clipb={items:JSON.parse(JSON.stringify(sel)),min:Math.min(...sel.map(c=>c.bar))};if(cut){pushUndo();for(let i=project.clips.length-1;i>=0;i--)if(PL.sel.has(project.clips[i].id))project.clips.splice(i,1);PL.sel.clear();plDraw();save()}toast(sel.length+(sel.length>1?' Clips ':' Clip ')+(cut?'ausgeschnitten':'kopiert')+' – Strg+V fügt am Strich ein')}
+function plPaste(at){const cb=PL.clipb;if(!cb)return toast('Nichts kopiert');if(at==null)at=snapBar(headPos()/16);pushUndo();const nw=cb.items.map(c=>({...JSON.parse(JSON.stringify(c)),id:uid(),bar:at+(c.bar-cb.min)}));project.clips.push(...nw);PL.sel=new Set(nw.map(c=>c.id));plDraw();save();toast(nw.length+(nw.length>1?' Clips':' Clip')+' eingefügt')}
+function plDup(){const sel=plSelClips();if(!sel.length)return toast('Erst einen Clip anklicken');pushUndo();const a=Math.min(...sel.map(c=>c.bar)),e=Math.max(...sel.map(c=>c.bar+clipLen(c))),sn=plSnapS()/16,span=Math.max(sn,Math.ceil((e-a)/sn-1e-6)*sn);const nw=sel.map(c=>({...JSON.parse(JSON.stringify(c)),id:uid(),bar:c.bar+span}));project.clips.push(...nw);PL.sel=new Set(nw.map(c=>c.id));plDraw();save();toast('Dupliziert')}
+function clipMenu(c,p,x,y){const sel=plSelClips(),many=sel.length>1,ch=c.kind==='audio'?chById(c.ch):null,pat=!c.kind?patById(c.pat):null,at=snapBar(p.bar),hp=headPos()/16,allM=sel.every(z=>z.mute);
+ const items=[{h:many?sel.length+' Clips ausgewählt':clipName(c)}];
+ if(!many){items.push({l:'✂ Hier teilen',f:()=>{pushUndo();if(splitClip(c,at)){plDraw();save()}else toast('Zu nah am Rand – etwas weiter innen klicken')}});if(hp>c.bar&&hp<c.bar+clipLen(c))items.push({l:'✂ Am Strich teilen',f:()=>{pushUndo();if(splitClip(c,hp)){plDraw();save()}}})}
+ else items.push({l:'✂ Alle am Strich teilen',f:()=>{pushUndo();let n=0;for(const z of sel)if(splitClip(z,hp))n++;plDraw();save();toast(n?n+' Clips geteilt':'Der Strich liegt in keinem der Clips')}});
+ items.push('-',{l:'Kopieren',k:'Strg+C',f:()=>plCopy()},{l:'Ausschneiden',k:'Strg+X',f:()=>plCopy(true)},{l:'Duplizieren (dahinter)',k:'Strg+D',f:plDup},
+  {l:allM?'Stumm aus':'Stummschalten',f:()=>{pushUndo();sel.forEach(z=>z.mute=!allM);plDraw();save()}},{l:'Am Raster ausrichten',f:()=>{pushUndo();sel.forEach(z=>z.bar=snapBar(z.bar));plDraw();save()}},{l:'Löschen',k:'Entf',f:plDelSel});
+ if(!many){
+  if(ch)items.push('-',{l:'Clip bearbeiten (Lautstärke, Fades …)',f:()=>clipDialog(c)},{l:'⏱ Tempo (BPM) ändern …',f:()=>tempoDialog(c)},{l:'Tonhöhe ändern …',f:()=>pitchDialog(c)},{l:'🎤 Auto-Tune …',f:()=>autotuneDialog(c)},{l:c.rev?'Wieder vorwärts abspielen':'Rückwärts abspielen',f:()=>{pushUndo();c.rev=!c.rev;plDraw();save()}},{l:'Slicer …',f:()=>slicerFrom(c)},{l:'In Stems trennen …',f:()=>stemDialog(ch.sample)},{l:'Lautstärke & Klang der Spur …',f:()=>trackPanel(c.tr,ch.id)});
+  else if(pat)items.push('-',{l:'Pattern bearbeiten',f:()=>{const i=project.patterns.indexOf(pat);if(i>=0)selectPattern(i);showWin('w-rack',true)}},{l:'Pattern einzigartig machen',f:()=>{pushUndo();const np={...JSON.parse(JSON.stringify(pat)),id:uid(),name:pat.name+' (2)'};project.patterns.push(np);c.pat=np.id;selectPattern(project.patterns.length-1);plDraw();save();toast('Eigene Kopie: '+np.name+' – Änderungen betreffen nur diesen Clip')}},{l:'Pattern umbenennen …',f:()=>ask('Pattern umbenennen',pat.name,v=>{if(v.trim()){pushUndo();pat.name=v.trim().slice(0,30);renderToolbar();plDraw();save()}})});
+  else if(c.kind==='auto')items.push('-',{l:'Automation bearbeiten …',f:()=>autoDialog(c)});
+  items.push('-',{l:'Alle Clips dieser Spur auswählen',f:()=>{PL.sel=new Set(project.clips.filter(z=>z.tr===c.tr).map(cid));plDraw()}})}
+ menu(x,y,items)}
+function emptyMenu(p,x,y){if(p.tr<0||p.tr>=project.tracks.length)return;const at=snapBar(p.bar);menu(x,y,[{h:'Playlist'},{l:'„'+curPat().name+'“ hier setzen',f:()=>plPlace(p)},...(PL.clipb?[{l:'Hier einfügen',k:'Strg+V',f:()=>plPaste(at)}]:[]),{l:'Strich hierher setzen',f:()=>seek(at*16,'song')},{l:'Alles auswählen',k:'Strg+A',f:plSelAll},...(PL.sel.size?[{l:'Auswahl aufheben',k:'Esc',f:()=>{PL.sel.clear();plDraw()}}]:[])])}
 function plSelAll(){project.clips.forEach(c=>PL.sel.add(cid(c)));plDraw()}
 function plPlace(p){pushUndo();const pat=curPat(),c={id:uid(),tr:p.tr,bar:Math.max(0,Math.floor(p.bar*16/plSnapS())*plSnapS()/16),len:Math.max(1,Math.ceil(pat.len/16)),pat:pat.id};project.clips.push(c);
  if(project.mode==='pat'&&project.clips.length===1)toast('Tipp: Schalte auf SONG (oder Taste L), um die Playlist abzuspielen');plDraw();save()}
@@ -1224,14 +1241,15 @@ plCan.addEventListener('pointerdown',e=>{const p=plPt(e);e.preventDefault();plCa
  if(p.tr<0||p.tr>=project.tracks.length)return;
  if(p.x<HEADW){if(e.button===2){trackMenu(p.tr,e.clientX,e.clientY);return}if(e.detail>1)return;if(p.x<22){pushUndo();project.tracks[p.tr].mute=!project.tracks[p.tr].mute;plDraw();save();return}trackPanel(p.tr);return}
  const hit=plHit(p);
- if(e.button===2){if(hit&&PL.sel.size>1&&PL.sel.has(cid(hit))){plDelSel();return}pushUndo();PL.drag={erase:1};if(hit){PL.sel.delete(hit.id);project.clips.splice(project.clips.indexOf(hit),1);plDraw()}return}
+ if(e.button===2){if(hit){if(!PL.sel.has(cid(hit)))PL.sel=new Set([hit.id]);plDraw();plCan.releasePointerCapture(e.pointerId);clipMenu(hit,p,e.clientX,e.clientY);return}PL.drag={erase:1,p0:p,x0:e.clientX,y0:e.clientY,n:0};return}
  if(PL.tool==='cut'){if(hit){pushUndo();if(splitClip(hit,snapBar(p.bar)))save();plDraw()}return}
  if(PL.tool==='mute'){if(hit){pushUndo();hit.mute=!hit.mute;PL.drag={muteTo:hit.mute,done:new Set([hit])};plDraw();save()}return}
+ if(hit&&(e.ctrlKey||e.metaKey)){const k=cid(hit);PL.sel.has(k)?PL.sel.delete(k):PL.sel.add(k);plDraw();return}
  if(e.ctrlKey||e.metaKey||!hit){const sx=plBox.scrollLeft,sy=plBox.scrollTop;if(!(e.ctrlKey||e.metaKey||e.shiftKey))PL.sel.clear();PL.drag={box:1,x0:p.x+sx,y0:p.y+sy,p0:p,place:!hit&&!(e.ctrlKey||e.metaKey||e.shiftKey),base:new Set(PL.sel)};plDraw();return}
  pushUndo();
  if(PL.sel.size>1&&PL.sel.has(cid(hit))){let items=plSelClips();if(e.shiftKey){const cp=items.map(c=>({...c,id:uid()}));project.clips.push(...cp);items=cp;PL.sel=new Set(cp.map(c=>c.id))}
   PL.drag={mode:'gmove',b0:p.bar,t0:p.tr,items:items.map(c=>({c,ob:c.bar,ot:c.tr}))};return}
- PL.sel.clear();
+ PL.sel=hit?new Set([cid(hit)]):new Set();
  if(hit){if(hit.kind!=='audio'&&hit.pat){const i=project.patterns.findIndex(x=>x.id===hit.pat);if(i>=0&&i!==project.cur){project.cur=i;renderToolbar();renderRack()}}
   if(e.shiftKey){const c2={...hit,id:uid()};project.clips.push(c2);PL.drag={mode:'move',clip:c2,b0:p.bar,t0:p.tr,ob:c2.bar,ot:c2.tr};return}
   const xr=(hit.bar+clipLen(hit)-p.bar)*PL.bw,xl=(p.bar-hit.bar)*PL.bw,mode=xr<9&&clipLen(hit)*PL.bw>14?'resize':(hit.kind==='audio'&&xl<9&&clipLen(hit)*PL.bw>14?'trimL':'move');
@@ -1250,7 +1268,7 @@ plCan.addEventListener('pointermove',e=>{const p=plPt(e),d=PL.drag;
   const L=Math.min(d.x0,x1),Rr=Math.max(d.x0,x1),T=Math.min(d.y0,y1),B=Math.max(d.y0,y1);PL.box={L,R:Rr,T,B};const b0=(L-HEADW)/PL.bw,b1=(Rr-HEADW)/PL.bw,t0=Math.floor((T-PRUL)/PL.th),t1=Math.floor((B-PRUL)/PL.th);
   PL.sel=new Set(d.base);for(const c of project.clips)if(c.tr>=t0&&c.tr<=t1&&c.bar<b1&&c.bar+clipLen(c)>b0)PL.sel.add(cid(c));plDraw();return}
  if(d.mode==='gmove'){const f=d.items[0],minB=Math.min(...d.items.map(i=>i.ob)),minT=Math.min(...d.items.map(i=>i.ot)),maxT=Math.max(...d.items.map(i=>i.ot));let db=snapBar(f.ob+p.bar-d.b0)-f.ob;db=Math.max(db,-minB);const dt=clamp(p.tr-d.t0,-minT,project.tracks.length-1-maxT);for(const i of d.items){i.c.bar=i.ob+db;i.c.tr=i.ot+dt}plDraw();return}
- if(d.erase){const h=plHit(p);if(h){project.clips.splice(project.clips.indexOf(h),1);plDraw()}return}
+ if(d.erase){if(Math.hypot(e.clientX-d.x0,e.clientY-d.y0)>4)d.moved=true;const h=plHit(p);if(h){if(!d.n++)pushUndo();PL.sel.delete(h.id);project.clips.splice(project.clips.indexOf(h),1);plDraw()}return}
  if(d.done){const h=plHit(p);if(h&&!d.done.has(h)){h.mute=d.muteTo;d.done.add(h);plDraw()}return}
  const db=p.bar-d.b0,sd16=16*stepDur(),c=d.clip;
  if(d.mode==='move'){c.bar=snapBar(d.ob+db);c.tr=clamp(d.ot+(p.tr-d.t0),0,project.tracks.length-1)}
@@ -1258,7 +1276,7 @@ plCan.addEventListener('pointermove',e=>{const p=plPt(e),d=PL.drag;
  else if(d.mode==='trimL'){let nb=snapBar(d.ob+db);let delta=(nb-d.ob)*sd16;delta=clamp(delta,c.rev?-1e9:-d.oo,d.od-.05);if(c.rev){const sm=clipSmp(c);if(sm)delta=Math.max(delta,-(sm.buffer.duration-d.oo-d.od))}
   c.bar=Math.max(0,d.ob+delta/sd16);c.dur=d.od-delta;if(!c.rev)c.off=d.oo+delta}
  plDraw()});
-const plUp=()=>{const d=PL.drag;if(d){PL.drag=null;PL.box=null;if(d.box){if(!d.moved&&d.place)plPlace(d.p0);else plDraw();return}save();plDraw()}};plCan.addEventListener('pointerup',plUp);plCan.addEventListener('pointercancel',plUp);
+const plUp=e=>{const d=PL.drag;if(d){PL.drag=null;PL.box=null;if(d.box){if(!d.moved&&d.place)plPlace(d.p0);else plDraw();return}if(d.erase&&!d.n&&!d.moved&&e&&e.type==='pointerup'){emptyMenu(d.p0,d.x0,d.y0);return}save();plDraw()}};plCan.addEventListener('pointerup',plUp);plCan.addEventListener('pointercancel',plUp);
 plCan.addEventListener('pointerleave',()=>{if(PL.cutX!=null){PL.cutX=null;plDraw()}});
 plCan.addEventListener('dblclick',e=>{const p=plPt(e);if(p.x<HEADW&&p.tr>=0&&p.tr<project.tracks.length){const tr=project.tracks[p.tr];ask('Spur umbenennen',tr.name,v=>{if(v.trim()){pushUndo();tr.name=v.trim().slice(0,30);plDraw();save()}})}else{const h=plHit(p);if(h&&h.kind==='audio')clipDialog(h);else if(h&&h.kind==='auto')autoDialog(h);else if(h)showWin('w-rack',true)}});
 function trackChannels(t){const ids=new Set();for(const c of project.clips){if(c.tr!==t)continue;if(c.kind==='audio')ids.add(c.ch);else if(!c.kind){const p=patById(c.pat);if(p){for(const k in p.notes)if(p.notes[k].length)ids.add(k);for(const k in p.steps)if(p.steps[k].some(Boolean))ids.add(k)}}}return [...ids].map(chById).filter(Boolean)}
@@ -1285,7 +1303,7 @@ function trackPanel(t,cid){const tr=project.tracks[t],chs=trackChannels(t),b=el(
  if(ch.type==='audio'){const cl=project.clips.find(c=>c.ch===ch.id&&c.kind==='audio');if(cl){B('⏱ Tempo (BPM) ändern …','',()=>tempoDialog(cl));B('Clip bearbeiten / Auto-Tune …','',()=>clipDialog(cl))}}
  b.append(row);modal('Spur: '+tr.name,b,[{l:'Fertig',primary:1}])}
 function trackMenu(t,x,y){const tr=project.tracks[t];menu(x,y,[{h:tr.name},{l:'Lautstärke & Klang …',f:()=>trackPanel(t)},{l:tr.mute?'Stumm aus':'Stumm',f:()=>{pushUndo();tr.mute=!tr.mute;plDraw();save()}},{l:'Umbenennen …',f:()=>ask('Spur umbenennen',tr.name,v=>{if(v.trim()){pushUndo();tr.name=v.trim().slice(0,30);plDraw();save()}})},
- {l:'Spur leeren',f:()=>{pushUndo();project.clips=project.clips.filter(c=>c.tr!==t);plDraw();save()}},{l:'Neue Spur darunter einfügen',f:()=>{pushUndo();project.tracks.splice(t+1,0,{name:'Spur',mute:false});project.clips.forEach(c=>{if(c.tr>t)c.tr++});plDraw();save()}},
+ {l:'✂ Alle Clips am Strich teilen',f:()=>{pushUndo();const hp=headPos()/16;let n=0;for(const c of project.clips.filter(c=>c.tr===t))if(splitClip(c,hp))n++;plDraw();save();toast(n?'Geteilt':'Der Strich liegt in keinem Clip dieser Spur')}},{l:'Alle Clips der Spur auswählen',f:()=>{PL.sel=new Set(project.clips.filter(c=>c.tr===t).map(cid));plDraw()}},{l:'Spur leeren',f:()=>{pushUndo();project.clips=project.clips.filter(c=>c.tr!==t);plDraw();save()}},{l:'Neue Spur darunter einfügen',f:()=>{pushUndo();project.tracks.splice(t+1,0,{name:'Spur',mute:false});project.clips.forEach(c=>{if(c.tr>t)c.tr++});plDraw();save()}},
  {l:'Spur löschen',f:()=>{pushUndo();project.clips=project.clips.filter(c=>c.tr!==t);project.clips.forEach(c=>{if(c.tr>t)c.tr--});project.tracks.splice(t,1);if(project.tracks.length<1)project.tracks.push({name:'Spur 1',mute:false});plDraw();save();toast('Spur gelöscht – mit ↶ (Strg+Z) zurückholen')}}])}
 
 /* ========== Audio-Werkzeuge: Clip bearbeiten, Time-Stretch, Tonhöhe, Auto-Tune, Slicer ========== */
@@ -1575,7 +1593,7 @@ addEventListener('keydown',e=>{
  if(!$('#modal').hidden){if(e.key==='Escape'&&!stemBusy)closeModal();return}if(isTyping()||(window.BWDJ&&BWDJ.on)||!$('#startMenu').hidden)return;
  const k=e.key,ctrl=e.ctrlKey||e.metaKey;
  if(ctrl){const kk=k.toLowerCase();if(kk==='z'&&!e.shiftKey){e.preventDefault();undo()}else if(kk==='y'||(kk==='z'&&e.shiftKey)){e.preventDefault();redo()}else if(kk==='s'){e.preventDefault();saveProjectFile()}else if(kk==='o'){e.preventDefault();libDialog()}else if(kk==='r'){e.preventDefault();exportDialog()}
-  else if(kk==='a'&&focusWin==='w-pr'){e.preventDefault();PR.sel=new Set(prNotes(false));prDraw()}else if(kk==='a'&&focusWin==='w-pl'){e.preventDefault();plSelAll()}return}
+  else if(kk==='a'&&focusWin==='w-pr'){e.preventDefault();PR.sel=new Set(prNotes(false));prDraw()}else if(kk==='a'&&focusWin==='w-pl'){e.preventDefault();plSelAll()}else if(focusWin==='w-pl'&&'cxvd'.includes(kk)&&!e.shiftKey){e.preventDefault();if(kk==='c')plCopy();else if(kk==='x')plCopy(true);else if(kk==='v')plPaste();else plDup()}return}
  if(k===' '){e.preventDefault();play();return}
  if(focusWin!=='w-pr'&&PL.sel.size){if(k==='Delete'||k==='Backspace'){e.preventDefault();plDelSel();return}if(k==='Escape'){PL.sel.clear();plDraw();return}}
  const F={F5:()=>showWin('w-pl'),F6:()=>showWin('w-rack'),F7:()=>showWin('w-pr'),F8:toggleBrowser,F9:()=>showWin('w-mix')};if(F[k]){e.preventDefault();F[k]();return}
