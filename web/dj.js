@@ -31,7 +31,7 @@
 #dj .waves canvas{width:100%;height:66px;display:block;cursor:grab}
 #dj .zoombtn{position:absolute;right:6px;top:4px;display:flex;gap:3px;z-index:2}#dj .zoombtn button{padding:0 7px;font-size:13px;opacity:.75}
 #dj .main{display:grid;grid-template-columns:1fr 270px 1fr;gap:6px;padding:6px;min-height:0}
-#dj .deck{background:#1a1f22;border:1px solid #000;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:0;border-top:3px solid var(--dc);position:relative}
+#dj .deck{background:#1a1f22;border:1px solid #000;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;overflow:auto;min-width:0;border-top:3px solid var(--dc);position:relative}
 #dj .deck.drop{outline:2px dashed var(--dc);outline-offset:-4px}
 #dj .dh{display:flex;gap:8px;align-items:center;min-width:0}
 #dj .dl{font-weight:700;font-size:22px;color:var(--dc);width:22px}
@@ -78,6 +78,13 @@
 #dj td .ld{padding:1px 7px;font-size:12px;font-weight:700}#dj td .ld.a{color:#3fb6ff}#dj td .ld.b{color:#ff9d3f}
 #dj .match{display:inline-block;width:8px;height:8px;border-radius:50%;background:#5fdc6a;margin-left:4px}
 #dj tr.playing td{color:#ffd23f}
+#dj .stems{flex:none;display:flex;gap:6px;align-items:stretch;background:#12171a;border-radius:6px;padding:5px}
+#dj .stems .st{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+#dj .stems .stb{flex:none;min-height:26px;padding:4px 2px!important;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:3px solid var(--sc)!important}
+#dj .stems .stb.off{opacity:.35;text-decoration:line-through}
+#dj .stems input{flex:none;width:100%;accent-color:var(--sc);height:14px}
+#dj .stems .pre{display:flex;flex-direction:column;gap:3px;width:92px}#dj .stems .pre button{padding:2px 4px;font-size:12px}
+#dj .stbadge{font-size:10px;font-weight:700;background:#5b7bff;color:#fff;border-radius:3px;padding:1px 4px;margin-left:6px;vertical-align:1px}
 #dj .tg,#dj .tg0{display:inline-block;width:18px;color:#9aa6ac;cursor:pointer}#dj .tg:hover{color:#fff}
 #dj tr.par td.nm,#dj tr.fold td.nm{font-weight:600}#dj tr.fold{cursor:pointer}#dj tr.kid td{background:#12171a}#dj tr.kid td.nm{padding-left:30px;color:#c5cfd3}
 #dj .ind{color:#4a555b;margin-right:6px}#dj .cnt{color:#7c888e;font-weight:400;margin-left:6px}
@@ -91,6 +98,7 @@
    <div class="bpm" title="Klick: BPM korrigieren (×2, ÷2, eintippen)">—<small>BPM</small></div></div>
   <canvas class="ov" title="Klick springt an diese Stelle"></canvas>
   <div class="times"><span class="el">0:00.0</span><span class="tp"></span><span class="rm">-0:00</span></div>
+  <div class="stems" hidden></div>
   <div class="body">
    <div class="pads">
     <div class="sec">Hot Cues <span style="text-transform:none;letter-spacing:0">(Rechtsklick löscht)</span></div>
@@ -211,14 +219,42 @@
     }).catch(e => { console.error(e); return ST.tracks[id] || null });
   }
 
+  /* ---------------- Stems ---------------- */
+  const STEMC = { Gesang: '#ff5bc8', Beat: '#ffd23f', Bass: '#5b7bff', Instrumente: '#5fdc6a' };
+  function stemsOf(id) {
+    const S = BW.SIDX, pn = S[id] ? S[id].name : '', out = [];
+    for (const k in S) if (S[k].parent === id && !S[k].virtual) {
+      let nm = S[k].name; if (nm.startsWith(pn) && nm.length > pn.length) nm = nm.slice(pn.length).replace(/^[\s–\-:›(]+/, '').replace(/\)$/, '') || nm;
+      const lo = nm.toLowerCase(), kind = /gesang|vocal|stimme/.test(lo) ? 'Gesang' : /bass/.test(lo) ? 'Bass' : /beat|drum|schlag/.test(lo) ? 'Beat' : /instr|other|rest/.test(lo) ? 'Instrumente' : null;
+      if (!kind) continue; out.push({ id: k, label: kind, ord: ['Gesang', 'Beat', 'Bass', 'Instrumente'].indexOf(kind) });
+    }
+    const seen = new Set(); return out.sort((a, b) => a.ord - b.ord).filter(x => !seen.has(x.label) && seen.add(x.label));
+  }
+  function stemGain(i, k) { const d = D[i], st = d.stems[k]; send(i, { t: 'sg', k, v: st.mute ? 0 : st.vol }) }
+  function renderStems(i) {
+    const d = D[i], box = q('.stems', deckEl(i)); box.hidden = !(d.stems && d.stems.length); if (box.hidden) { box.innerHTML = ''; return }
+    box.innerHTML = d.stems.map((st, k) => `<div class="st" style="--sc:${STEMC[st.label]}"><button class="stb${st.mute ? ' off' : ''}" data-k="${k}" title="Klick: ${st.label} an/aus">${st.label}</button><input type="range" class="stv" data-k="${k}" min="0" max="1.25" step="0.01" value="${st.vol}" title="${st.label}: Lautstärke (Doppelklick = normal)"></div>`).join('') +
+      `<div class="pre"><button data-p="aca" title="Nur Gesang">Acapella</button><button data-p="ins" title="Alles außer Gesang">Instrumental</button><button data-p="all" title="Alle Stems an, normal laut">Alle</button></div>`;
+  }
+  function stemPreset(i, p) { const d = D[i]; d.stems.forEach((st, k) => { st.vol = 1; st.mute = p === 'aca' ? st.label !== 'Gesang' : p === 'ins' ? st.label === 'Gesang' : false; stemGain(i, k) }); renderStems(i) }
+
   /* ---------------- Decks ---------------- */
   async function loadTrack(i, id) {
     await engine(); const d = D[i];
     if (d.playing) { toast('Deck ' + LET[i] + ' spielt gerade – erst stoppen'); return }
     const sm = await BW.ensureSample(id); if (!sm) { toast('Titel nicht gefunden'); return }
     const buf = sm.buffer; d.tr = { id, name: sm.name, buf, wave: waveOf(id, buf) }; d.m = ST.tracks[id] || null; d.loop = null; d.lin = null; d.ovKey = '';
-    const L = buf.getChannelData(0).slice(), R = (buf.numberOfChannels > 1 ? buf.getChannelData(1) : buf.getChannelData(0)).slice();
-    E.C[i].node.port.postMessage({ t: 'load', L, R }, [L.buffer, R.buffer]); d.pos = 0; d.r = 0; d.ct = ac.currentTime;
+    const chOf = b => { const L = b.getChannelData(0).slice(), R = (b.numberOfChannels > 1 ? b.getChannelData(1) : b.getChannelData(0)).slice(); return { L, R } };
+    d.stems = null; renderStems(i); let parts = null; const so = stemsOf(id);
+    if (so.length >= 2) {
+      q('.ana', deckEl(i)).textContent = 'Lade Stems …'; const bufs = [];
+      for (const st of so) { const x = await BW.ensureSample(st.id); if (x && Math.abs(x.buffer.duration - buf.duration) < 2 && x.buffer.sampleRate === buf.sampleRate) bufs.push([st, x.buffer]) }
+      q('.ana', deckEl(i)).textContent = '';
+      if (bufs.length >= 2 && d.tr && d.tr.id === id) { parts = bufs.map(([, b]) => chOf(b)); d.stems = bufs.map(([st]) => ({ label: st.label, vol: 1, mute: false })) }
+    }
+    if (!d.tr || d.tr.id !== id) return;
+    const S = parts || [chOf(buf)]; const tr = []; S.forEach(x => tr.push(x.L.buffer, x.R.buffer));
+    E.C[i].node.port.postMessage({ t: 'load', S }, tr); d.pos = 0; d.r = 0; d.ct = ac.currentTime; renderStems(i);
     E.C[i].trim.gain.value = clamp(.16 / d.tr.wave.rms, .3, 3);
     send(i, { t: 'loop', v: null }); setRate(i, 1, true); d.sync = false;
     uiDeck(i); renderLib();
@@ -358,7 +394,7 @@
       const tg = has ? `<span class="tg" data-t="${r.id}">${open ? '▾' : '▸'}</span>` : '<span class="tg0"></span>';
       const cnt = has ? ` <small class="cnt">${r.kids.length} Spur${r.kids.length === 1 ? '' : 'en'}</small>` : '';
       if (r.virt) h += `<tr class="fold" data-t="${r.id}"><td></td><td class="nm">${tg}📁 ${esc(r.name)}${cnt}</td><td></td><td></td><td></td><td></td></tr>`;
-      else h += `<tr draggable="true" data-id="${r.id}" class="${loaded.has(r.id) ? 'playing' : ''}${has ? ' par' : ''}"><td>${ldb}</td><td class="nm">${tg}${has ? '🎵 ' : ''}${esc(r.name)}${cnt}</td>${cells(r)}<td style="color:#7c888e">${r.t ? new Date(r.t).toLocaleDateString('de-DE') : ''}</td></tr>`;
+      else h += `<tr draggable="true" data-id="${r.id}" class="${loaded.has(r.id) ? 'playing' : ''}${has ? ' par' : ''}"><td>${ldb}</td><td class="nm">${tg}${has ? '🎵 ' : ''}${esc(r.name)}${cnt}${has && stemsOf(r.id).length >= 2 ? '<span class="stbadge" title="Hat Stems – im Deck einzeln regelbar">STEMS</span>' : ''}</td>${cells(r)}<td style="color:#7c888e">${r.t ? new Date(r.t).toLocaleDateString('de-DE') : ''}</td></tr>`;
       if (open) for (const c of r.kids) h += `<tr draggable="true" data-id="${c.id}" class="kid${loaded.has(c.id) ? ' playing' : ''}"><td>${ldb}</td><td class="nm"><span class="ind">└</span>${esc(c.name)}</td>${cells(c)}<td></td></tr>`;
     }
     T.innerHTML = `<table><thead><tr><th style="width:70px">Laden</th><th data-k="n">Titel${ar('n')}</th><th data-k="b">BPM${ar('b')}</th><th data-k="k" title="Tonart (Camelot-Rad) – grüner Punkt: passt harmonisch zu einem Deck">Tonart${ar('k')}</th><th data-k="d">Länge${ar('d')}</th><th data-k="t">Neu${ar('t')}</th></tr></thead><tbody>${h}</tbody></table>`;
@@ -506,6 +542,10 @@
       q('.ldbl', el).onclick = () => { if (d.loop) { d.loopB = d.loopB ? d.loopB * 2 : null; setLoop(i, d.loop.s, d.loop.s + (d.loop.e - d.loop.s) * 2) } };
       q('.loff', el).onclick = () => { d.loopB = null; setLoop(i, null) };
       qa('.bj', el).forEach(b => b.onclick = () => beatJump(i, +b.dataset.n));
+      const sb = q('.stems', el);
+      sb.onclick = e => { const b = e.target.closest('.stb'); if (b) { const st = d.stems[+b.dataset.k]; st.mute = !st.mute; stemGain(i, +b.dataset.k); b.classList.toggle('off', st.mute); return } const p = e.target.closest('[data-p]'); if (p) stemPreset(i, p.dataset.p) };
+      sb.oninput = e => { const r = e.target.closest('.stv'); if (!r) return; const k = +r.dataset.k; d.stems[k].vol = +r.value; stemGain(i, k) };
+      sb.ondblclick = e => { const r = e.target.closest('.stv'); if (!r) return; const k = +r.dataset.k; r.value = 1; d.stems[k].vol = 1; stemGain(i, k) };
       q('.fxs', el).onchange = e => { d.fx = e.target.value; setFx(i) };
       knob(q('.fxk', el), { label: '', min: 0, max: 1, val: .5, def: .5, col: COL[i], fmt: v => Math.round(v * 100) + '%', on: v => { d.fxAmt = v; setFx(i) } });
       q('.fxon', el).onclick = () => engine().then(() => { d.fxOn = !d.fxOn; setFx(i); uiDeck(i) });
@@ -552,6 +592,7 @@
 <p><b>CUE:</b> im Stopp setzt es den Cue-Punkt, gedrückt halten spielt ihn an, beim Spielen springt es zurück. <b>Hot Cues 1–8:</b> leer = Punkt setzen, gesetzt = dorthin springen, Rechtsklick = löschen.</p>
 <p><b>Loops:</b> 1/2 bis 16 Schläge, nochmal klicken beendet. <b>Raster</b> sorgt dafür, dass alles auf Schläge einrastet.</p>
 <p><b>Mixer:</b> GAIN, HÖHEN/MITTEN/BASS (ganz links = aus), FILTER (links Tiefpass, rechts Hochpass), Kanalfader. Doppelklick auf einen Knopf setzt ihn zurück.</p>
+<p><b>Stems:</b> Hast du einen Song im Studio in Stems getrennt, spielt das Deck automatisch alle Teile gleichzeitig ab. Unter der Wellenform kannst du Gesang, Beat, Bass und Instrumente einzeln an/aus schalten und lauter/leiser machen – oder per Knopf <b>Acapella</b> bzw. <b>Instrumental</b>.</p>
 <p><b>Tonart:</b> Ein grüner Punkt in der Liste heißt: passt harmonisch zu einem Deck (Camelot-Rad).</p>
 <p><b>Tasten:</b> Deck A: <b>Q</b> Cue · <b>W</b> Play · <b>A</b> Sync · <b>1–4</b> Hot Cues — Deck B: <b>O</b> Cue · <b>P</b> Play · <b>L</b> Sync · <b>7–0</b> Hot Cues — <b>←/→</b> Crossfader.</p>
 <p style="color:#8d999f">Hinweis: Vorhören über Kopfhörer (zweiter Ausgang) und Tonhöhe beim Tempo festhalten gibt es noch nicht – das Tempo verändert die Tonhöhe wie bei einer Schallplatte.</p>`;

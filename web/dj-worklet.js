@@ -5,7 +5,7 @@
 class BwDeck extends AudioWorkletProcessor {
   constructor() {
     super();
-    this.L = null; this.R = null; this.n = 0; this.pos = 0;
+    this.S = null; this.g = []; this.gt = []; this.n = 0; this.pos = 0;
     this.rate = 1; this.playing = false; this.cur = 0;
     this.loop = null; this.scr = null; this.bend = 0;
     this.fx = null; this.fxT = 0; // brake / spin
@@ -14,7 +14,8 @@ class BwDeck extends AudioWorkletProcessor {
   }
   msg(m) {
     switch (m.t) {
-      case 'load': this.L = m.L; this.R = m.R || m.L; this.n = this.L.length; this.pos = 0; this.playing = false; this.loop = null; this.cur = 0; this.fx = null; break;
+      case 'load': this.S = m.S || [{ L: m.L, R: m.R || m.L }]; this.n = this.S[0].L.length; this.g = this.S.map(() => 1); this.gt = this.S.map(() => 1); this.pos = 0; this.playing = false; this.loop = null; this.cur = 0; this.fx = null; break;
+      case 'sg': if (m.k < this.gt.length) this.gt[m.k] = m.v; break;
       case 'play': this.playing = m.v; if (m.v) this.fx = null; break;
       case 'rate': this.rate = m.v; break;
       case 'seek': this.pos = Math.max(0, Math.min(this.n - 1, m.v)); break;
@@ -27,8 +28,8 @@ class BwDeck extends AudioWorkletProcessor {
   }
   process(_, outs) {
     const o = outs[0], l = o[0], r = o[1] || o[0], N = l.length;
-    if (!this.L) return true;
-    const L = this.L, R = this.R, n = this.n, sr = sampleRate;
+    if (!this.S) return true;
+    const S = this.S, K = S.length, g = this.g, gt = this.gt, n = this.n, sr = sampleRate;
     for (let i = 0; i < N; i++) {
       let target;
       if (this.scr != null) target = this.scr;
@@ -40,9 +41,10 @@ class BwDeck extends AudioWorkletProcessor {
       if (Math.abs(this.cur) < 1e-5 && target === 0) this.cur = 0;
       const p = this.pos;
       if (p >= 0 && p < n - 1 && this.cur !== 0) {
-        const k = p | 0, f = p - k;
-        l[i] = L[k] + (L[k + 1] - L[k]) * f; r[i] = R[k] + (R[k + 1] - R[k]) * f;
-      } else { l[i] = 0; r[i] = 0 }
+        const k = p | 0, f = p - k; let sl = 0, sr2 = 0;
+        for (let j = 0; j < K; j++) { const gj = g[j] += (gt[j] - g[j]) * .002; if (gj < 1e-4 && gt[j] === 0) continue; const L = S[j].L, R = S[j].R; if (k + 1 >= L.length) continue; sl += (L[k] + (L[k + 1] - L[k]) * f) * gj; sr2 += (R[k] + (R[k + 1] - R[k]) * f) * gj }
+        l[i] = sl; r[i] = sr2;
+      } else { l[i] = 0; r[i] = 0; for (let j = 0; j < K; j++) g[j] += (gt[j] - g[j]) * .002 }
       this.pos += this.cur;
       if (this.loop && this.cur > 0 && this.pos >= this.loop.e) this.pos -= (this.loop.e - this.loop.s);
       if (this.pos < 0) this.pos = 0;
